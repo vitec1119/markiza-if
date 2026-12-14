@@ -710,3 +710,5 @@ ul.checks.prose { margin-top: 18px; }
 .c-hero .crumbs { font-weight: 600; }
 .c-hero .crumbs a { text-decoration-color: rgba(255,255,255,.6); }
 .c-hero::after { background: linear-gradient(180deg, rgba(14,20,36,.6), rgba(14,20,36,.35) 40%, rgba(14,20,36,.88)); }
+
+.form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
