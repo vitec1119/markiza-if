@@ -231,7 +231,7 @@ def cta_section(title: 'Розрахуємо вартість вашого пр�
           </div>
           <form class="form" id="form" data-lead>
             <div class="row"><input name="name" autocomplete="given-name" placeholder="Ім'я" aria-label="Ім'я"><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Телефон*" aria-label="Телефон" required></div>
-            <input class="opt" name="email" type="email" placeholder="Email" aria-label="Email">
+            <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
             <select class="opt" name="interest" aria-label="Що вас цікавить">#{opts.map { |o| %(<option#{o == interest ? ' selected' : ''}>#{h(o)}</option>) }.join}</select>
             <textarea class="opt" name="message" rows="3" placeholder="Повідомлення" aria-label="Повідомлення"></textarea>
             <fieldset class="chips"><legend>Як зручніше зв’язатися?</legend><label><input type="radio" name="via" value="Дзвінок" checked><span>Дзвінок</span></label><label><input type="radio" name="via" value="Viber"><span>Viber</span></label><label><input type="radio" name="via" value="Telegram"><span>Telegram</span></label></fieldset>
