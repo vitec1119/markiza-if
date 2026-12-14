@@ -1,0 +1,79 @@
+{
+  "name": "Маркіза ІФ",
+  "domain": "https://www.markiza.if.ua",
+  "phone": "+380982678561",
+  "phone_display": "+38 (098) 267 85 61",
+  "phone_short": "+38 098 267 85 61",
+  "email": "markiza.if.info@gmail.com",
+  "address": "м. Івано-Франківськ, вул. Галицька 34б, офіс 402",
+  "address_short": "вул. Галицька 34б, оф. 402",
+  "telegram": "",
+  "viber": "viber://chat?number=%2B380982678561",
+  "google_place_id": "ChIJkVniNP3BMEcRjKikJJa440U",
+  "maps_url": "https://www.google.com/maps/place/?q=place_id:ChIJkVniNP3BMEcRjKikJJa440U",
+  "socials": {
+    "instagram": "https://www.instagram.com/markiza.if/",
+    "facebook": "https://www.facebook.com/profile.php?id=61560560416951",
+    "tiktok": "https://www.tiktok.com/@markiza.if"
+  },
+  "nav": [
+    ["Головна", "/"],
+    ["Продукти", "/products"],
+    ["Про нас", "/aboutus"],
+    ["Галерея", "/gallery"],
+    ["Блог", "/blog"],
+    ["Підтримка", "/support"],
+    ["Контакти", "/contacts"]
+  ],
+  "categories": [
+    { "slug": "pergola", "title": "Перголи", "desc": "Біокліматичні та тентові, з LED-підсвіткою", "img": "1720d3_e8a91b1297a44090abf51a9d5c7cb5bf~mv2.jpg" },
+    { "slug": "markiza", "title": "Маркізи", "desc": "Ліктьові, вітринні, ковшеві", "img": "1720d3_7249c200e77141fb87a5cb0f096de9af~mv2.jpeg" },
+    { "slug": "umbrellas", "title": "Парасолі", "desc": "Для кафе, терас і дому", "img": "1720d3_404891df9b9a4cbc9e33e3eba679cb84~mv2.png" },
+    { "slug": "framelessglazing", "title": "Безрамне скління", "desc": "Тераси та альтанки", "img": "1720d3_c949dec76fae43e5972922032fe94ce3~mv2.jpg" },
+    { "slug": "sail", "title": "Парусні системи", "desc": "Легкий тінь-дизайн", "img": "1720d3_4d6e0be5f2394e4fb3600d8dd8c5d304~mv2.jpg" },
+    { "slug": "carport", "title": "Car Port", "desc": "Навіси для автомобілів", "img": "1720d3_1a516a7ba8f24e8aa86b4fe2fcc9f547~mv2.jpg" },
+    { "slug": "heaters", "title": "Обігрівачі", "desc": "Для терас і альтанок", "img": "1720d3_c4731838bbbe4c8d9b10997f29c0e2c6~mv2.jpg" },
+    { "slug": "automatics", "title": "Автоматика", "desc": "Somfy, датчики, пульти", "img": "1720d3_672f8da24bda46e78f24f1ddadce70df~mv2.jpg" }
+  ],
+  "home": {
+    "hero": "1720d3_d57ae674611b4eb3bf427fee8e866643~mv2.png",
+    "about_img": "1720d3_e5718a00f85f4e4fa30ff320b452a01a~mv2.jpg",
+    "cta_bg": "1720d3_e5718a00f85f4e4fa30ff320b452a01a~mv2.jpg",
+    "gallery": [
+      "1720d3_1b403571c6b747bda9deef49a675b311~mv2.jpg",
+      "1720d3_318cf118c5da433f97f414f1cdf9c404~mv2.jpg",
+      "1720d3_d3e8d35e0fe841a585fc37f7c21b2142~mv2.webp",
+      "1720d3_a5fde0a5893a4517b58d3a08e4abe319~mv2.jpg",
+      "1720d3_48c7fb420bc34b2889b19f5cd1e4780f~mv2.jpg",
+      "1720d3_c4731838bbbe4c8d9b10997f29c0e2c6~mv2.jpg"
+    ]
+  },
+  "partners": [
+    { "name": "Somfy", "img": "1720d3_52caf1d31a274076a4fc578944619c05~mv2.png" },
+    { "name": "Sattler", "img": "1720d3_ff2b1fa8b49742a7b9ae361a77311c78~mv2.webp" },
+    { "name": "Graule", "img": "1720d3_bdf2f7705f0d4d96b279c1333d65e9e8~mv2.webp" },
+    { "name": "ST Engineering", "img": "1720d3_a84b2560ec6c44fc9743ae7f7c5cd708~mv2.png" },
+    { "name": "Copaco", "img": "1720d3_8dfa6e9b743c4a33816ed72793a490bd~mv2.webp" },
+    { "name": "Sunlight", "img": "1720d3_f3d5d6d42cdf4c219012e64a97bf5fca~mv2.jpeg" },
+    { "name": "Pfaff", "img": "1720d3_bbdd73453bc84d6aae787a1b4934d6b3~mv2.png" },
+    { "name": "JAG", "img": "1720d3_1fd2f978742e41fdbae8a5fd7256051b~mv2.jpeg" },
+    { "name": "Zemat", "img": "1720d3_64769c238bb94c36babad3fc5324bffa~mv2.png" }
+  ],
+  "reviews": {
+    "rating": "5,0",
+    "count": 35,
+    "items": [
+      { "name": "Діма Обух", "when": "рік тому", "text": "Замовили ламельну перголу в компанії Маркіза ІФ – залишилися дуже задоволені! Все виконали якісно, акуратно і в чітко обумовлені терміни. Монтажники професійні та ввічливі, допомогли з усіма технічними питаннями. Пергола виглядає стильно й ідеально доповнила нашу терасу. Щиро дякуємо команді за чудову роботу – рекомендуємо!" },
+      { "name": "Григурик Василь", "when": "4 місяці тому", "text": "Замовляли перголу. Якість відмінна, сервіс на найвищому рівні." },
+      { "name": "Денис Лихоша", "when": "7 місяців тому", "text": "Дуже задоволений вашою роботою, все подобається, якість на вищому рівні. Буду радити вас всім." },
+      { "name": "Оксана Романів", "when": "9 місяців тому", "text": "Все супер, дуже задоволені, обслуговування на високому рівні, дякуємо за роботу, рекомендуємо ☺️" },
+      { "name": "Настя Градова", "when": "9 місяців тому", "text": "Дуже сподобався сервіс, все зроблено чітко і по плану! Щиро рекомендую, дякую!" }
+    ]
+  },
+  "seo": {
+    "contacts": { "title": "Контакти", "description": "Маркіза ІФ, Івано-Франківськ, вул. Галицька 34б, офіс 402. Телефон +38 (098) 267 85 61. Безкоштовна консультація та замір." },
+    "gallery": { "title": "Галерея робіт", "description": "Фото наших робіт: перголи, маркізи, парасолі, безрамне скління та навіси в Івано-Франківську та області." },
+    "blog": { "title": "Блог", "description": "Корисні статті про перголи, маркізи, безрамне скління та облаштування тераси від Маркіза ІФ." },
+    "products": { "title": "Продукти", "description": "Маркізи, перголи, парасолі, безрамне скління, парусні системи, навіси Car Port, обігрівачі та автоматика Somfy і Selve." }
+  }
+}
