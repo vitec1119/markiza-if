@@ -13,6 +13,7 @@ DIR   = File.join(ROOT, 'assets/img')
 CACHE = File.join(ROOT, '.cache/img-src')
 DB    = File.join(ROOT, 'content/images.json')
 AVIF_Q = 55
+SIPS = system('which sips > /dev/null 2>&1')
 
 def collect(obj, out)
   case obj
@@ -78,10 +79,19 @@ threads = 6.times.map do
         [[1600, nil], [800, 800]].each do |size, resize|
           out = File.join(DIR, "#{n}-#{size}.avif")
           next if File.exist?(out) && File.size(out) > 0
-          args = ['sips', '-s', 'format', 'avif', '-s', 'formatOptions', AVIF_Q.to_s]
-          args += ['-Z', resize.to_s] if resize && [w, h].max > resize
-          args += ['-z', eh.to_s, ew.to_s] if size == 1600 && (ew != w || eh != h)
-          system(*args, src, '--out', out, out: File::NULL, err: File::NULL) or raise "sips failed #{id}"
+          if SIPS
+            args = ['sips', '-s', 'format', 'avif', '-s', 'formatOptions', AVIF_Q.to_s]
+            args += ['-Z', resize.to_s] if resize && [w, h].max > resize
+            args += ['-z', eh.to_s, ew.to_s] if size == 1600 && (ew != w || eh != h)
+            system(*args, src, '--out', out, out: File::NULL, err: File::NULL) or raise "sips failed #{id}"
+          else
+            # Linux (GitHub Actions): ImageMagick resizes, avifenc encodes
+            tmp = File.join(CACHE, "#{n}-#{size}.png")
+            geo = size == 1600 ? "#{ew}x#{eh}!" : "#{resize}x#{resize}>"
+            system('convert', src, '-resize', geo, tmp, err: File::NULL) or raise "convert failed #{id}"
+            system('avifenc', '-q', AVIF_Q.to_s, '-y', '420', '-s', '6', '-j', '1', tmp, out, out: File::NULL) or raise "avifenc failed #{id}"
+            File.delete(tmp)
+          end
         end
         mutex.synchronize { db[id] = { 'name' => n, 'w' => ew, 'h' => eh, 'alpha' => alpha } }
       rescue => e
