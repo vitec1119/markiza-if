@@ -701,3 +701,12 @@ ul.checks.prose { margin-top: 18px; }
 .spec span, .spec b { overflow-wrap: break-word; hyphens: auto; }
 .specs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
 @media (max-width: 600px) { .spec span { flex: 0 1 auto; max-width: 58%; } .spec b { flex: 1 1 0; min-width: 0; } }
+@media (max-width: 600px) {
+  .gal picture { flex: 0 0 84%; height: 300px; scroll-snap-align: start; }
+  .gal picture img { border-radius: 16px; }
+}
+/* breadcrumbs on dark category hero */
+.c-hero .crumbs, .c-hero .crumbs a, .c-hero .crumbs span { color: #fff; opacity: 1; text-shadow: 0 1px 8px rgba(0,0,0,.55); }
+.c-hero .crumbs { font-weight: 600; }
+.c-hero .crumbs a { text-decoration-color: rgba(255,255,255,.6); }
+.c-hero::after { background: linear-gradient(180deg, rgba(14,20,36,.6), rgba(14,20,36,.35) 40%, rgba(14,20,36,.88)); }
