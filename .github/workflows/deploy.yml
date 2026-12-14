@@ -32,7 +32,7 @@ jobs:
           git add assets/img content/images.json
           git diff --cached --quiet || (git commit -m "Стиснуті фото" && git push)
       - name: Зібрати сторінки
-        run: BASE="${{ steps.pages.outputs.base_path }}" ruby -Eutf-8 tools/build.rb
+        run: BASE="${{ steps.pages.outputs.base_path }}" SITE_URL="${{ steps.pages.outputs.base_url }}" ruby -Eutf-8 tools/build.rb
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
