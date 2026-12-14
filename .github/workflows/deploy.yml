@@ -1,0 +1,46 @@
+name: Публікація сайту
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Стиснути нові фото
+        run: ruby -Eutf-8 tools/fetch_images.rb
+      - name: Зберегти фото в репозиторії
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add assets/img content/images.json
+          git diff --cached --quiet || (git commit -m "Стиснуті фото" && git push)
+      - name: Зібрати сторінки
+        run: BASE="${{ steps.pages.outputs.base_path }}" ruby -Eutf-8 tools/build.rb
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
