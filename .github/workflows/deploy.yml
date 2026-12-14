@@ -21,9 +21,14 @@ jobs:
       - uses: actions/checkout@v4
       - id: pages
         uses: actions/configure-pages@v5
+      - name: Чи є нові фото
+        id: img
+        run: echo "missing=$(ruby -Eutf-8 tools/fetch_images.rb --check)" >> "$GITHUB_OUTPUT"
       - name: Інструменти для фото
-        run: sudo apt-get update -q && sudo apt-get install -y -q libavif-bin imagemagick
+        if: steps.img.outputs.missing != '0'
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libavif-bin imagemagick
       - name: Стиснути нові фото
+        if: steps.img.outputs.missing != '0'
         run: ruby -Eutf-8 tools/fetch_images.rb
       - name: Зберегти фото в репозиторії
         run: |
