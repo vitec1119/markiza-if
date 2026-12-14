@@ -13,11 +13,96 @@ IMGS = JSON.parse(File.read(File.join(ROOT, 'content/images.json')))
 PAGES_BUNDLE = File.join(ROOT, 'content/pages.json')
 PAGES = (File.exist?(PAGES_BUNDLE) ? JSON.parse(File.read(PAGES_BUNDLE)) : Dir[File.join(ROOT, 'content/pages/*.json')].map { |f| JSON.parse(File.read(f)) }).map { |j| [j['slug'], j] }.to_h
 VERSION = Time.now.strftime('%Y%m%d%H%M')
+
+# ---------- text clean-up of the content imported from Wix ----------
+# "Тентові Перголи: Ідеальне Рішення" -> "Тентові перголи: ідеальне рішення" (Ukrainian sentence case),
+# keeping proper names, abbreviations and Latin model names.
+KEEP_CAPS = /\A(Івано|Франків|Україн|Італ|Німеч|Австр|Нідерланд|Польщ|Європ|Маркіза ІФ)/
+def sentence_case(str)
+  return str unless str.is_a?(String)
+  words = str.split(/(\s+)/)
+  first = true; after_stop = false
+  words.map do |w|
+    next w if w =~ /\A\s+\z/
+    out = w
+    if !first && !after_stop && w =~ /\A[«"(]?[А-ЯІЇЄҐ][а-яіїєґ'’ʼ-]+/ && w !~ KEEP_CAPS && !(w.start_with?('Маркіза') && str.include?('Маркіза ІФ'))
+      out = w.sub(/[А-ЯІЇЄҐ]/) { |c| c.downcase }
+    end
+    first = false
+    after_stop = w =~ /[.!?]\z/
+    out
+  end.join
+end
+def title_cased?(str)
+  str.to_s.split(/\s+/)[1..].to_a.any? { |w| w =~ /\A[«"(]?[А-ЯІЇЄҐ][а-яіїєґ'’ʼ-]{2,}/ && w !~ KEEP_CAPS }
+end
+def fix_case(str)
+  return str unless str.is_a?(String)
+  str = sentence_case(str) if title_cased?(str)
+  # after a colon Ukrainian continues in lower case; mixed Cyrillic/Latin letters (Сommeo) -> Latin
+  str.gsub(/: ([А-ЯІЇЄҐ])(?=[а-яіїєґ])/) { ": #{$1.downcase}" }.gsub(/С(?=[a-z])/, 'C')
+end
+TYPOS = { 'склінння' => 'скління', 'Прарусних' => 'Парусних', 'прарусних' => 'парусних', 'гільотиного' => 'гільйотинного', 'гільотиної' => 'гільйотинної', 'гільотиною' => 'гільйотинною', 'Гільотина-Система' => 'Гільйотинна система', 'гільотин' => 'гільйотин', 'Гільотин' => 'Гільйотин' }.freeze
+H1_FIX = { 'sail' => 'Парусні системи' }.freeze
+def fix_typos(o)
+  case o
+  when String then TYPOS.reduce(o) { |s, (a, b)| s.gsub(a, b) }
+  when Array then o.map { |x| fix_typos(x) }
+  when Hash then o.transform_values { |x| fix_typos(x) }
+  else o
+  end
+end
+PAGES.each_value do |p|
+  p['title'] = H1_FIX[p['slug']] || fix_case(p['title']); p['subtitle'] = fix_case(p['subtitle']) if p['subtitle']
+  p['blocks'].each do |b|
+    b['text'] = fix_case(b['text']) if %w[heading subheading].include?(b['type'])
+    (b['items'] || []).each { |it| it['title'] = fix_case(it['title']) if it.is_a?(Hash) && it['title'] }
+  end
+end
+
+PAGES.transform_values! { |p| fix_typos(p) }
+
+# meta descriptions: Wix cut them mid-word and reused them across pages -> rebuild from the page text
+def clip(text, max = 158)
+  text = text.gsub(/\s+/, ' ').strip
+  return text if text.length <= max
+  sentences = text.scan(/[^.!?]+[.!?]+/).map(&:strip)
+  acc = ''
+  sentences.each { |x| break if (acc + ' ' + x).strip.length > max; acc = (acc + ' ' + x).strip }
+  return acc if acc.length >= 70
+  text[0, max - 1].sub(/[\s,;:–—-]+\S*\z/, '').sub(/[\s,;:–—-]+\z/, '') + '…'
+end
+def page_text(p)
+  p['blocks'].select { |b| b['type'] == 'text' }.flat_map { |b| b['paras'] }.reject { |x| x.length < 40 }.join(' ')
+end
+DESC = {}
+PAGES.each_value do |p|
+  d = p['seo']['description'].to_s.gsub(/\s+/, ' ').strip
+  d = clip(page_text(p)) if d.length < 50 || d !~ /[.!?…»)"]\z/ || d.length > 170
+  d = clip(p['seo']['description'].to_s) if d.empty?
+  DESC[p['slug']] = d
+end
+DESC.group_by { |_, d| d }.each_value do |list|
+  next if list.size < 2
+  list.each { |slug, d| DESC[slug] = clip("#{PAGES[slug]['title']}. #{d}") }
+end
+def desc_for(p) DESC[p['slug']] end
 SPECIAL = %w[_home aboutus support contacts gallery blog products].freeze
 EXTRA_AUTOMATICS = %w[st45 st45i st45r st45nhk 45r magneticdeluxe magneticdeluxe15 meteosol2 shake singlechannelblock selvesepluss].freeze
 
 def h(s) CGI.escapeHTML(s.to_s) end
-def url(path) "#{BASE}#{path}" end
+# where the site is served right now (GitHub gives it in the workflow); canonical/og links use it
+SITE_URL = (ENV['SITE_URL'].to_s.empty? ? SITE['domain'] : ENV['SITE_URL']).sub(%r{/\z}, '')
+# index only on the real domain: a temporary *.github.io copy must not compete with it in Google
+INDEX = SITE_URL.include?(SITE['domain'].sub(%r{\Ahttps?://(www\.)?}, ''))
+# GitHub Pages serves folders as /page/ — link there directly, no redirect
+def slash(path)
+  pth, frag = path.split('#', 2)
+  pth += '/' unless pth.end_with?('/') || File.basename(pth).include?('.')
+  frag ? "#{pth}##{frag}" : pth
+end
+def url(path) "#{BASE}#{slash(path)}" end
+def abs(path) SITE_URL + slash(path).split('/', -1).map { |x| CGI.escape(x).gsub('+', '%20') }.join('/') end
 def asset(path) "#{BASE}/assets/#{path}" end
 
 # ---------- data relations ----------
@@ -79,7 +164,8 @@ end
 
 def head(title:, desc:, path:, image: nil, preload_html: '', jsonld: nil, noindex: false)
   full_title = title.include?('Маркіза ІФ') ? title : "#{title} | Маркіза ІФ"
-  og_img = image && IMGS[image] ? "#{SITE['domain']}/assets/img/#{IMGS[image]['name']}-800.webp" : nil
+  image = SITE['home']['hero'] unless image && IMGS[image]
+  og_img = "#{SITE_URL}/assets/img/#{IMGS[image]['name']}-800.webp"
   <<~HTML
     <!DOCTYPE html>
     <html lang="uk">
@@ -88,9 +174,9 @@ def head(title:, desc:, path:, image: nil, preload_html: '', jsonld: nil, noinde
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>#{h(full_title)}</title>
     <meta name="description" content="#{h(desc)}">
-    #{noindex ? '<meta name="robots" content="noindex">' : %(<link rel="canonical" href="#{SITE['domain']}#{path == '/' ? '' : path}">)}
+    #{noindex || !INDEX ? '<meta name="robots" content="noindex">' : ''}#{noindex ? '' : %(<link rel="canonical" href="#{abs(path)}"><meta property="og:url" content="#{abs(path)}">)}
     <meta property="og:type" content="website"><meta property="og:locale" content="uk_UA"><meta property="og:site_name" content="Маркіза ІФ">
-    <meta property="og:title" content="#{h(full_title)}"><meta property="og:description" content="#{h(desc)}">#{og_img ? %(<meta property="og:image" content="#{og_img}">) : ''}
+    <meta property="og:title" content="#{h(full_title)}"><meta property="og:description" content="#{h(desc)}"><meta property="og:image" content="#{og_img}"><meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#202a52">
     <link rel="icon" href="#{asset('favicon.svg')}" type="image/svg+xml">
     <link rel="preload" href="#{asset('fonts/manrope-cyrillic.woff2')}" as="font" type="font/woff2" crossorigin>
@@ -237,7 +323,9 @@ def render_blocks(blocks, skip_images: false)
 end
 
 def crumbs(items)
-  %(<nav class="crumbs" aria-label="Навігація">) + items.map { |l, p| p ? %(<a href="#{url(p)}">#{h(l)}</a>) : %(<span aria-current="page">#{h(l)}</span>) }.join(' / ') + '</nav>'
+ld = { '@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => items.each_with_index.map { |(l, p), i| e = { '@type' => 'ListItem', 'position' => i + 1, 'name' => l }; e['item'] = abs(p) if p; e } }
+%(<nav class="crumbs" aria-label="Навігація">) + items.map { |l, p| p ? %(<a href="#{url(p)}">#{h(l)}</a>) : %(<span aria-current="page">#{h(l)}</span>) }.join(' / ') + '</nav>' +
+  %(<script type="application/ld+json">#{JSON.generate(ld)}</script>)
 end
 
 def write(path, html)
@@ -278,7 +366,7 @@ def page_category(p)
   end.join("\n")
   others = CATS.reject { |c| c['slug'] == slug }.first(3)
   hero = p['hero'] ? p['hero']['img'] : cat && cat['img']
-  html = head(title: "#{title} в Івано-Франківську", desc: p['seo']['description'], path: "/#{slug}", image: hero, preload_html: preload(hero)) +
+  html = head(title: "#{title} в Івано-Франківську", desc: desc_for(p), path: "/#{slug}", image: hero, preload_html: preload(hero)) +
     header(active: '/products') + <<~HTML
       <section class="c-hero">
         #{pic(hero, alt: p['hero'] ? p['hero']['alt'] : title, cls: 'c-hero-bg', eager: true)}
@@ -344,11 +432,9 @@ def page_product(p)
   crumb = [['Головна', '/'], ['Продукти', '/products']]
   crumb << [pcat['title'], "/#{parent}"] if pcat
   crumb << [name, nil]
-  desc = p['seo']['description'].to_s.empty? ? lead.join(' ')[0, 160] : p['seo']['description']
+  desc = desc_for(p)
   hero_img = slides.first && slides.first['img']
-  ld = { '@context' => 'https://schema.org', '@type' => 'Product', 'name' => name, 'description' => desc, 'brand' => { '@type' => 'Brand', 'name' => 'Маркіза ІФ' } }
-  ld['image'] = "#{SITE['domain']}/assets/img/#{IMGS[hero_img]['name']}-800.webp" if hero_img
-  html = head(title: name, desc: desc, path: "/#{slug}", image: hero_img, preload_html: hero_img ? preload(hero_img, '(max-width:1000px) 100vw, 640px') : '', jsonld: ld) +
+  html = head(title: name, desc: desc, path: "/#{slug}", image: hero_img, preload_html: hero_img ? preload(hero_img, '(max-width:1000px) 100vw, 640px') : '') +
     header(active: '/products', light: true) + <<~HTML
       <section class="p-hero">
         <div class="wrap">
@@ -467,7 +553,7 @@ def page_home
   cats = s['categories']
   cats_html = cats.each_with_index.map { |c, i| cat_card(c, i.zero? ? 'big' : i == 5 ? 'wide' : '') }.join
   gal = hm['gallery'].each_with_index.map { |g, i| pic(g, alt: 'Наші роботи', sizes: '(max-width:600px) 84vw, 25vw', cls: (i == 0 || i == 3) ? 't' : nil) }.join
-  ld = { '@context' => 'https://schema.org', '@type' => 'HomeAndConstructionBusiness', 'name' => 'Маркіза ІФ', 'url' => s['domain'], 'telephone' => s['phone'], 'email' => s['email'],
+  ld = { '@context' => 'https://schema.org', '@type' => 'HomeAndConstructionBusiness', 'name' => 'Маркіза ІФ', 'url' => abs('/'), 'telephone' => s['phone'], 'email' => s['email'],
          'address' => { '@type' => 'PostalAddress', 'streetAddress' => 'вул. Галицька 34б, офіс 402', 'addressLocality' => 'Івано-Франківськ', 'postalCode' => '76019', 'addressCountry' => 'UA' },
          'sameAs' => s['socials'].values }
   html = head(title: 'Маркіза ІФ — маркізи, перголи та сонцезахист в Івано-Франківську', desc: 'Маркізи, перголи, парасолі, безрамне скління та автоматика. Безкоштовна консультація, замір, виготовлення й монтаж в Івано-Франківську та області.', path: '/', image: hm['hero'], preload_html: preload(hm['hero']), jsonld: ld) +
@@ -523,7 +609,7 @@ end
 def page_products
   seo = SITE['seo']['products']
   cats_html = CATS.each_with_index.map { |c, i| cat_card(c, i.zero? ? 'big' : i == 5 ? 'wide' : '') }.join
-  html = head(title: seo['title'], desc: seo['description'], path: '/products') + header(active: '/products', light: true) +
+  html = head(title: seo['title'], desc: seo['description'], path: '/products', image: CATS[0]['img']) + header(active: '/products', light: true) +
     simple_hero('Продукти', 'Ми віримо у високу якість, прості у використанні та безпечні рішення, адаптовані до потреб наших клієнтів.') +
     %(<section class="s-body"><div class="wrap"><div class="cats">#{cats_html}</div></div></section>) +
     steps_section + cta_section + footer
@@ -535,7 +621,7 @@ def page_generic(slug, extra_html = '')
   imgs = []
   blocks = p['blocks'].reject { |b| b['type'] == 'images' && (imgs.concat(b['items']); true) }
   hero = p['hero'] || imgs.shift
-  html = head(title: p['seo']['title'].to_s.empty? ? p['title'] : p['title'], desc: p['seo']['description'], path: "/#{slug}", image: hero && hero['img']) +
+  html = head(title: p['seo']['title'].to_s.empty? ? p['title'] : p['title'], desc: desc_for(p), path: "/#{slug}", image: hero && hero['img']) +
     header(active: "/#{slug}", light: true) + simple_hero(p['title'], p['subtitle']) + <<~HTML
       <section class="s-body">
         <div class="wrap s-grid">
@@ -578,16 +664,16 @@ def page_gallery
   imgs << p['hero'] if p['hero']
   p['blocks'].each { |b| imgs.concat(b['items']) if b['type'] == 'images' }
   imgs = imgs.uniq { |x| x['img'] }
-  html = head(title: seo['title'], desc: seo['description'], path: '/gallery') + header(active: '/gallery', light: true) +
+  html = head(title: seo['title'], desc: seo['description'], path: '/gallery', image: imgs[0] && imgs[0]['img']) + header(active: '/gallery', light: true) +
     simple_hero('Галерея', 'Надихайтеся нашими проєктами!') +
-    %(<section class="s-body"><div class="wrap"><div class="masonry" data-lightbox>#{imgs.map { |x| pic(x['img'], alt: x['alt'], sizes: '(max-width:600px) 50vw, 33vw') }.join}</div></div></section>) +
+    %(<section class="s-body"><div class="wrap"><div class="masonry" data-lightbox>#{imgs.map { |x| pic(x['img'], alt: x['alt'].to_s.empty? ? 'Наш проєкт — Маркіза ІФ' : x['alt'], sizes: '(max-width:600px) 50vw, 33vw') }.join}</div></div></section>) +
     reviews_section + cta_section + footer
   write('/gallery', html)
 end
 
 def page_blog
   seo = SITE['seo']['blog']
-  html = head(title: seo['title'], desc: seo['description'], path: '/blog') + header(active: '/blog', light: true) +
+  html = head(title: seo['title'], desc: seo['description'], path: '/blog', image: first_image(POSTS[0])) + header(active: '/blog', light: true) +
     simple_hero('Блог', 'Корисні поради про перголи, маркізи та облаштування тераси.') +
     %(<section class="s-body"><div class="wrap"><div class="posts grid">#{POSTS.map { |p| post_card(p, '(max-width:600px) 100vw, 33vw') }.join}</div></div></section>) +
     cta_section + footer
@@ -603,7 +689,7 @@ def page_post(p)
   blocks.reject! { |b| b['type'] == 'images' && b['items'].empty? }
   others = POSTS.reject { |x| x == p }.first(3)
   ld = { '@context' => 'https://schema.org', '@type' => 'BlogPosting', 'headline' => p['title'], 'publisher' => { '@type' => 'Organization', 'name' => 'Маркіза ІФ' } }
-  html = head(title: p['title'], desc: p['seo']['description'], path: post_path(p), image: img, preload_html: img ? preload(img, '(max-width:900px) 100vw, 860px') : '', jsonld: ld) +
+  html = head(title: p['title'], desc: desc_for(p), path: post_path(p), image: img, preload_html: img ? preload(img, '(max-width:900px) 100vw, 860px') : '', jsonld: ld) +
     header(active: '/blog', light: true) + <<~HTML
       <article class="article">
         <div class="wrap narrow">
@@ -627,7 +713,7 @@ def page_404
 end
 
 def redirect(from, to)
-  write(from, %(<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><title>Переадресація</title><meta name="robots" content="noindex"><link rel="canonical" href="#{SITE['domain']}#{to}"><meta http-equiv="refresh" content="0; url=#{url(to)}"></head><body><a href="#{url(to)}">Перейти</a></body></html>))
+  write(from, %(<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><title>Переадресація</title><meta name="robots" content="noindex"><link rel="canonical" href="#{abs(to)}"><meta http-equiv="refresh" content="0; url=#{url(to)}"></head><body><a href="#{url(to)}">Перейти</a></body></html>))
 end
 
 # ---------- assets ----------
@@ -671,8 +757,8 @@ page_404
 redirect('/terraced', '/products')
 redirect('/post/як-правильно-вибрати-тераснадошка', '/blog')
 File.write(File.join(OUT, '.nojekyll'), '')
-File.write(File.join(OUT, 'robots.txt'), "User-agent: *\nAllow: /\nSitemap: #{SITE['domain']}/sitemap.xml\n")
+File.write(File.join(OUT, 'robots.txt'), "User-agent: *\nAllow: /\nSitemap: #{SITE_URL}/sitemap.xml\n")
 urls = $written.reject { |p| p.end_with?('.html') || p == '/terraced' || p.include?('тераснадошка') }
 File.write(File.join(OUT, 'sitemap.xml'), %(<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n) +
-  urls.map { |p| "<url><loc>#{SITE['domain']}#{p == '/' ? '/' : p.split('/').map { |s| CGI.escape(s).gsub('+', '%20') }.join('/')}</loc></url>" }.join("\n") + "\n</urlset>\n")
+  urls.map { |p| "<url><loc>#{abs(p)}</loc></url>" }.join("\n") + "\n</urlset>\n")
 puts "built #{$written.size} pages into docs/ (base: '#{BASE}')"
