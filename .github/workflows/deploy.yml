@@ -16,11 +16,13 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - id: pages
         uses: actions/configure-pages@v5
+      - name: Інструменти для фото
+        run: sudo apt-get update -q && sudo apt-get install -y -q libavif-bin imagemagick
       - name: Стиснути нові фото
         run: ruby -Eutf-8 tools/fetch_images.rb
       - name: Зберегти фото в репозиторії
