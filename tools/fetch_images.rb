@@ -30,6 +30,14 @@ collect(pages, ids)
 collect(JSON.parse(File.read(File.join(ROOT, 'content/site.json'))), ids)
 ids = ids.uniq
 
+# --check: print how many images still need preparing (0 = nothing to download/encode)
+if ARGV.include?('--check')
+  db0 = File.exist?(DB) ? JSON.parse(File.read(DB)) : {}
+  n = ids.count { |id| nm = (id[/([0-9a-f]{32})/, 1] || id.gsub(/[^0-9a-zA-Z]/, ''))[0, 14]; !db0[id] || %w[800.webp 800.avif 1600.avif].any? { |x| !File.exist?(File.join(DIR, "#{nm}-#{x}")) } }
+  puts n
+  exit
+end
+
 def name_for(id) (id[/([0-9a-f]{32})/, 1] || id.gsub(/[^0-9a-zA-Z]/, ''))[0, 14] end
 
 def webp_info(path)
