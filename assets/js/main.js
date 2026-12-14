@@ -99,17 +99,18 @@ document.querySelectorAll('[data-map]').forEach(m => m.querySelector('button').a
   m.innerHTML = '<iframe src="' + m.dataset.map + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Карта"></iframe>';
 }));
 
-// Lead form: sends to the form service if configured, otherwise opens an email draft
+// Lead form: posts to the Google Apps Script relay (Telegram + email); without one, opens an email draft
 document.querySelectorAll('form[data-lead]').forEach(f => f.addEventListener('submit', async e => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(f));
-  const text = `Заявка з сайту\nІм'я: ${d.name || '-'}\nТелефон: ${d.phone}\nEmail: ${d.email || '-'}\nЦікавить: ${d.interest || '-'}\nЗв'язок: ${d.via}\nПовідомлення: ${d.message || '-'}\nСторінка: ${location.href}`;
+  if (d.website) return; // bot filled the hidden field
+  d.page = location.href;
+  const text = `Заявка з сайту\nІм'я: ${d.name || '-'}\nТелефон: ${d.phone}\nЦікавить: ${d.interest || '-'}\nЗв'язок: ${d.via}\nПовідомлення: ${d.message || '-'}\nСторінка: ${d.page}`;
   const done = () => { f.innerHTML = '<div class="sent"><b>Дякуємо! Заявку отримано ✓</b>Ми зв’яжемося з вами найближчим часом.</div>'; };
   if (CFG.formEndpoint) {
     const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Надсилаємо…';
     try {
-      const r = await fetch(CFG.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ ...d, subject: 'Заявка з сайту markiza.if.ua', message_full: text }) });
-      if (!r.ok) throw 0;
+      await fetch(CFG.formEndpoint, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(d) });
       done();
     } catch { btn.disabled = false; btn.textContent = 'Надіслати заявку'; alert('Не вдалося надіслати. Зателефонуйте нам: +38 (098) 267 85 61'); }
   } else {
