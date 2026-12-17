@@ -741,3 +741,25 @@ ul.checks.prose { margin-top: 18px; }
 .prod-stat b { font-size: 34px; line-height: 1; color: var(--accent); white-space: nowrap; }
 .prod-stat span { font-size: 14px; line-height: 1.35; opacity: .85; }
 @media (max-width: 600px) { .prod-stat { margin-top: 22px; padding: 16px 20px; gap: 14px; } .prod-stat b { font-size: 28px; } }
+
+/* Videos of finished jobs */
+.w-videos { padding: 20px 0 80px; }
+.w-title { margin: 60px 0 26px; }
+.w-row { display: flex; gap: 22px; }
+.w-row .prod-video { flex: 0 0 300px; width: 300px; max-width: none; margin: 0; }
+@media (max-width: 760px) {
+  .w-videos { padding: 10px 0 50px; }
+  .w-title { margin: 40px 0 18px; }
+  .w-row { gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .w-row::-webkit-scrollbar { display: none; }
+  .w-row .prod-video { flex: 0 0 74%; scroll-snap-align: center; }
+  .w-row .prod-video button, .w-row .prod-video video { box-shadow: none; }
+}
+
+/* Social links in the gallery */
+.soc { display: flex; justify-content: space-between; align-items: center; gap: 40px; margin-top: 70px; padding: 44px 48px; border-radius: 28px; background: var(--navy); color: #fff; }
+.soc h2 { font-size: 32px; margin-bottom: 10px; }
+.soc p { max-width: 520px; opacity: .85; }
+.soc-links { display: flex; gap: 12px; flex: none; }
+.soc .btn { display: inline-flex; align-items: center; gap: 10px; }
+@media (max-width: 900px) { .soc { flex-direction: column; align-items: flex-start; gap: 24px; margin-top: 44px; padding: 28px 22px; } .soc h2 { font-size: 25px; } .soc-links { width: 100%; } .soc .btn { flex: 1; justify-content: center; } }
