@@ -30,15 +30,29 @@ collect(pages, ids)
 collect(JSON.parse(File.read(File.join(ROOT, 'content/site.json'))), ids)
 ids = ids.uniq
 
-# --check: print how many images still need preparing (0 = nothing to download/encode)
-if ARGV.include?('--check')
-  db0 = File.exist?(DB) ? JSON.parse(File.read(DB)) : {}
-  n = ids.count { |id| nm = (id[/([0-9a-f]{32})/, 1] || id.gsub(/[^0-9a-zA-Z]/, ''))[0, 14]; !db0[id] || %w[800.webp 800.avif 1600.avif].any? { |x| !File.exist?(File.join(DIR, "#{nm}-#{x}")) } }
-  puts n
-  exit
+def name_for(id) (id[/([0-9a-f]{32})/, 1] || id.gsub(/[^0-9a-zA-Z]/, ''))[0, 14] end
+
+# Big hero photos that also get a 2560 px version (site.json -> "xl")
+XL = JSON.parse(File.read(File.join(ROOT, 'content/site.json')))['xl'] || []
+# Raise VERSION to re-create every photo from scratch on the next run
+VERSION = '2'
+MARK = File.join(DIR, '.version')
+FRESH = File.exist?(MARK) && File.read(MARK).strip == VERSION
+
+def ready?(id, db)
+  name = name_for(id)
+  return false unless FRESH && db[id] && db[id]['name'] == name
+  return false if XL.include?(id) && !db[id]['xl']
+  sizes = %w[800.webp 800.avif 1600.avif] + (db[id]['xl'] ? %w[2560.avif] : [])
+  sizes.all? { |x| File.size?(File.join(DIR, "#{name}-#{x}")) }
 end
 
-def name_for(id) (id[/([0-9a-f]{32})/, 1] || id.gsub(/[^0-9a-zA-Z]/, ''))[0, 14] end
+# --check: print how many images still need preparing (0 = nothing to download/encode)
+if ARGV.include?('--check')
+  known = File.exist?(DB) ? JSON.parse(File.read(DB)) : {}
+  puts ids.count { |id| !ready?(id, known) }
+  exit
+end
 
 def webp_info(path)
   b = File.binread(path, 30)
@@ -58,6 +72,7 @@ def get(url, path)
   File.binwrite(path, res.body)
 end
 
+FileUtils.rm_rf(DIR) unless FRESH
 FileUtils.mkdir_p([DIR, CACHE])
 old = File.exist?(DB) ? JSON.parse(File.read(DB)) : {}
 db = {}
@@ -65,15 +80,17 @@ queue = Queue.new; ids.each { |id| queue << id }
 failed = []; mutex = Mutex.new
 cdn = 'https://static.wixstatic.com/media'
 threads = 6.times.map do
-  Thread.new do
+  # every variable of the block is declared thread-local (|;...|): sharing one mixes the photos up
+  Thread.new do |;id, n, fb, probe, w, h, alpha, ew, eh, src, tries, xw, xsrc, tmp, out, args, geo, xh|
     loop do
       id = begin queue.pop(true) rescue break end
       n = name_for(id)
       # already prepared earlier (e.g. stored in the repository): reuse, no download
-      if old[id] && %w[800.webp 800.avif 1600.avif].all? { |s| File.exist?(File.join(DIR, "#{n}-#{s}")) }
+      if ready?(id, old)
         mutex.synchronize { db[id] = old[id] }
         next
       end
+      tries = 0
       begin
         fb = File.join(DIR, "#{n}-800.webp")
         get("#{cdn}/#{id}/v1/fit/w_800,h_800,q_75/i.webp", fb)
@@ -101,8 +118,31 @@ threads = 6.times.map do
             File.delete(tmp)
           end
         end
-        mutex.synchronize { db[id] = { 'name' => n, 'w' => ew, 'h' => eh, 'alpha' => alpha } }
+        xw = nil
+        if XL.include?(id)
+          xsrc = File.join(CACHE, "#{n}-2560.jpg")
+          get("#{cdn}/#{id}/v1/fit/w_2560,h_2560,q_92/i.jpg", xsrc)
+          tmp = File.join(CACHE, "#{n}-2560.png"); out = File.join(DIR, "#{n}-2560.avif")
+          if SIPS
+            xw = `sips -g pixelWidth "#{xsrc}"`[/pixelWidth: (\d+)/, 1].to_i
+            xh = `sips -g pixelHeight "#{xsrc}"`[/pixelHeight: (\d+)/, 1].to_i
+            xw -= xw % 2
+            system('sips', '-s', 'format', 'avif', '-s', 'formatOptions', '50', '-z', (xh - xh % 2).to_s, xw.to_s, xsrc, '--out', out, out: File::NULL, err: File::NULL) or raise "sips xl #{id}"
+          else
+            xw, xh = `identify -format '%w %h' "#{xsrc}"`.split.map(&:to_i)
+            xw -= xw % 2
+            system('convert', xsrc, '-resize', "#{xw}x#{xh - xh % 2}!", tmp, err: File::NULL) or raise "convert xl #{id}"
+            system('avifenc', '-q', '50', '-y', '420', '-s', '6', '-j', '1', tmp, out, out: File::NULL) or raise "avifenc xl #{id}"
+            File.delete(tmp)
+          end
+        end
+        mutex.synchronize { db[id] = { 'name' => n, 'w' => ew, 'h' => eh, 'alpha' => alpha }.merge(xw ? { 'xl' => xw } : {}) }
       rescue => e
+        tries += 1
+        if tries < 4
+          sleep tries * 2
+          retry
+        end
         mutex.synchronize { failed << "#{id}: #{e.message}" }
       end
     end
@@ -116,3 +156,5 @@ keep = db.values.map { |v| v['name'] }
 Dir[File.join(DIR, '*')].each { |f| File.delete(f) unless keep.include?(File.basename(f)[/\A[^-]+/]) }
 puts "images: #{ids.size}, ready: #{db.size}, failed: #{failed.size}"
 puts failed.first(10)
+abort 'Не всі фото готові — сайт не публікуємо' unless failed.empty?
+File.write(MARK, VERSION)

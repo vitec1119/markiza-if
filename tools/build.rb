@@ -130,10 +130,11 @@ end
 
 # ---------- image helpers ----------
 def pic(id, alt: '', sizes: '100vw', cls: nil, eager: false, attrs: '')
-  info = IMGS[id] or return ''
+  info = IMGS[id] or (id ? abort("Немає фото #{id} у content/images.json") : (return ''))
   n = info['name']; w = info['w']; hh = info['h']
   small_w = [w, 800].min
   srcset = w > 800 ? "#{asset("img/#{n}-800.avif")} #{small_w}w, #{asset("img/#{n}-1600.avif")} #{w}w" : "#{asset("img/#{n}-800.avif")} #{small_w}w"
+  srcset += ", #{asset("img/#{n}-2560.avif")} #{info['xl']}w" if info['xl']
   load = eager ? 'fetchpriority="high"' : 'loading="lazy"'
   %(<picture#{cls ? %( class="#{cls}") : ''}><source type="image/avif" srcset="#{srcset}" sizes="#{sizes}"><img src="#{asset("img/#{n}-800.webp")}" width="#{w}" height="#{hh}" alt="#{h(alt)}" #{load} decoding="async"#{attrs}></picture>)
 end
@@ -141,6 +142,7 @@ def preload(id, sizes = '100vw')
   info = IMGS[id] or return ''
   n = info['name']
   set = info['w'] > 800 ? "#{asset("img/#{n}-800.avif")} 800w, #{asset("img/#{n}-1600.avif")} #{info['w']}w" : "#{asset("img/#{n}-800.avif")} #{info['w']}w"
+  set += ", #{asset("img/#{n}-2560.avif")} #{info['xl']}w" if info['xl']
   %(<link rel="preload" as="image" type="image/avif" imagesrcset="#{set}" imagesizes="#{sizes}" fetchpriority="high">)
 end
 
