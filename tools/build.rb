@@ -540,6 +540,32 @@ def steps_section
   HTML
 end
 
+def production_section
+  <<~HTML
+    <section class="prod" id="production">
+      <div class="wrap prod-grid">
+        <div class="rv">
+          <span class="eyebrow">Наше виробництво</span>
+          <h2>Робимо самі — від профілю до готової маркізи</h2>
+          <p class="lead">Маркізи й перголи ми виготовляємо у власному цеху, тому відповідаємо за кожен розмір, колір і шов.</p>
+          <ol class="prod-list">
+            <li><h3>Обробка алюмінію</h3><p>Готуємо алюмінієвий профіль під розміри вашого об’єкта.</p></li>
+            <li><h3>Фарбування</h3><p>Фарбуємо у власній камері в колір за палітрою RAL.</p></li>
+            <li><h3>Робота з тканиною</h3><p>Розкроюємо, зварюємо та зшиваємо полотно на професійному обладнанні.</p></li>
+          </ol>
+        </div>
+        <div class="prod-video rv">
+          <button type="button" data-video="#{asset('video/production.mp4')}" aria-label="Дивитися відео про наше виробництво">
+            <picture><source type="image/avif" srcset="#{asset('video/production.avif')}"><img src="#{asset('video/production.jpg')}" width="720" height="1280" alt="Виробничий цех Маркіза ІФ: обробка алюмінієвого профілю" loading="lazy" decoding="async"></picture>
+            <span class="prod-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span>
+            <span class="prod-cap"><b>Як ми працюємо зсередини</b>50 секунд із нашого цеху</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  HTML
+end
+
 def post_card(p, sizes = '(max-width:600px) 80vw, 33vw')
   img = first_image(p)
   tag = p['slug'] =~ /перголи/ ? 'Перголи' : p['slug'] =~ /маркізи/ ? 'Маркізи' : p['slug'] =~ /скління/ ? 'Скління' : 'Блог'
@@ -556,7 +582,9 @@ def page_home
   ld = { '@context' => 'https://schema.org', '@type' => 'HomeAndConstructionBusiness', 'name' => 'Маркіза ІФ', 'url' => abs('/'), 'telephone' => s['phone'], 'email' => s['email'],
          'address' => { '@type' => 'PostalAddress', 'streetAddress' => 'вул. Галицька 34б, офіс 402', 'addressLocality' => 'Івано-Франківськ', 'postalCode' => '76019', 'addressCountry' => 'UA' },
          'sameAs' => s['socials'].values }
-  html = head(title: 'Маркіза ІФ — маркізи, перголи та сонцезахист в Івано-Франківську', desc: 'Маркізи, перголи, парасолі, безрамне скління та автоматика. Безкоштовна консультація, замір, виготовлення й монтаж в Івано-Франківську та області.', path: '/', image: hm['hero'], preload_html: preload(hm['hero']), jsonld: ld) +
+  video_ld = { '@context' => 'https://schema.org', '@type' => 'VideoObject', 'name' => 'Виробництво Маркіза ІФ', 'description' => 'Як у нашому цеху виготовляють маркізи та перголи: обробка алюмінію, фарбування, розкрій і пошиття тканини.',
+               'thumbnailUrl' => "#{SITE_URL}/assets/video/production.jpg", 'contentUrl' => "#{SITE_URL}/assets/video/production.mp4", 'uploadDate' => '2026-12-17T12:00:00+02:00', 'duration' => 'PT50S' }
+  html = head(title: 'Маркіза ІФ — маркізи, перголи та сонцезахист в Івано-Франківську', desc: 'Маркізи, перголи, парасолі, безрамне скління та автоматика. Безкоштовна консультація, замір, виготовлення й монтаж в Івано-Франківську та області.', path: '/', image: hm['hero'], preload_html: preload(hm['hero']), jsonld: [ld, video_ld]) +
     header(active: '/') + <<~HTML
       <section class="hero">
         #{pic(hm['hero'], alt: 'Ламельна пергола над терасою з басейном', cls: 'hero-bg', eager: true)}
@@ -584,6 +612,7 @@ def page_home
       </section>
       #{features_section}
       #{steps_section}
+      #{production_section}
       <section class="gallery" id="gallery">
         <div class="wrap">
           <div class="section-head rv"><div><span class="eyebrow" style="color:#ffb77a">Наші роботи</span><h2>Усе наше натхнення</h2></div><a class="btn btn-ghost" href="#{url('/gallery')}">Вся галерея <span class="arrow">→</span></a></div>
@@ -732,6 +761,7 @@ def copy_assets
   FileUtils.cp_r(File.join(ROOT, 'assets/fonts'), File.join(OUT, 'assets/'))
   FileUtils.cp(File.join(ROOT, 'assets/favicon.svg'), File.join(OUT, 'assets/favicon.svg'))
   # images: copy only the ones in use (rsync keeps unchanged files)
+  FileUtils.cp_r(File.join(ROOT, 'assets/video'), File.join(OUT, 'assets/'))
   FileUtils.mkdir_p(File.join(OUT, 'assets/img'))
   system('rsync', '-a', '--delete', File.join(ROOT, 'assets/img/'), File.join(OUT, 'assets/img/'))
 end
@@ -755,10 +785,11 @@ PAGES.each_value do |p|
 end
 page_404
 redirect('/terraced', '/products')
+redirect('/c850', '/markiza')
 redirect('/post/як-правильно-вибрати-тераснадошка', '/blog')
 File.write(File.join(OUT, '.nojekyll'), '')
 File.write(File.join(OUT, 'robots.txt'), "User-agent: *\nAllow: /\nSitemap: #{SITE_URL}/sitemap.xml\n")
-urls = $written.reject { |p| p.end_with?('.html') || p == '/terraced' || p.include?('тераснадошка') }
+urls = $written.reject { |p| p.end_with?('.html') || p == '/terraced' || p == '/c850' || p.include?('тераснадошка') }
 File.write(File.join(OUT, 'sitemap.xml'), %(<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n) +
   urls.map { |p| "<url><loc>#{abs(p)}</loc></url>" }.join("\n") + "\n</urlset>\n")
 puts "built #{$written.size} pages into docs/ (base: '#{BASE}')"
