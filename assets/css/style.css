@@ -737,3 +737,7 @@ ul.checks.prose { margin-top: 18px; }
   .prod-list { margin-top: 26px; gap: 18px; }
   .prod-video { width: 100%; max-width: 340px; margin: 0 auto; }
 }
+.prod-stat { display: inline-flex; align-items: center; gap: 18px; margin-top: 28px; padding: 18px 26px; border-radius: 18px; background: var(--navy); color: #fff; }
+.prod-stat b { font-size: 34px; line-height: 1; color: var(--accent); white-space: nowrap; }
+.prod-stat span { font-size: 14px; line-height: 1.35; opacity: .85; }
+@media (max-width: 600px) { .prod-stat { margin-top: 22px; padding: 16px 20px; gap: 14px; } .prod-stat b { font-size: 28px; } }
