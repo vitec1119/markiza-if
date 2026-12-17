@@ -771,3 +771,11 @@ ul.checks.prose { margin-top: 18px; }
 .gal-more a:hover { color: var(--accent); }
 @media (max-width: 600px) { .gal-more { margin-top: 22px; font-size: 15px; } }
 .gal-more span { white-space: nowrap; }
+
+/* Product pictures on white: show the whole item */
+.mcard-img picture.cut, .p-main picture.cut, .thumbs picture.cut { background: #fff; }
+.mcard-img .cut img, .p-main picture.cut img, .thumbs button .cut img { object-fit: contain; }
+.mcard-img .cut img { padding: 14px; }
+.p-main picture.cut img { padding: 24px; }
+.thumbs button .cut img { padding: 4px; }
+@media (max-width: 600px) { .mcard-img .cut img { padding: 8px; } }
