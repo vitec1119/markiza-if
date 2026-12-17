@@ -12,6 +12,7 @@ SITE = JSON.parse(File.read(File.join(ROOT, 'content/site.json')))
 IMGS = JSON.parse(File.read(File.join(ROOT, 'content/images.json')))
 # Own photos and videos of finished jobs (files in assets/work and assets/video), grouped by product page
 WORKS = JSON.parse(File.read(File.join(ROOT, 'content/works.json')))
+WORK_ALT = WORKS.values.flat_map { |x| x['photos'] }.map { |i| [i['img'], i['alt']] }.to_h
 WORKS.each_value { |x| x['photos'].each { |i| IMGS[i['img']] = { 'name' => i['img'].sub('work/', ''), 'w' => i['w'], 'h' => i['h'], 'dir' => 'work', 'ext' => 'jpg' } } }
 PAGES_BUNDLE = File.join(ROOT, 'content/pages.json')
 PAGES = (File.exist?(PAGES_BUNDLE) ? JSON.parse(File.read(PAGES_BUNDLE)) : Dir[File.join(ROOT, 'content/pages/*.json')].map { |f| JSON.parse(File.read(f)) }).map { |j| [j['slug'], j] }.to_h
@@ -612,7 +613,7 @@ def page_home
   s = SITE; hm = s['home']
   cats = s['categories']
   cats_html = cats.each_with_index.map { |c, i| cat_card(c, i.zero? ? 'big' : i == 5 ? 'wide' : '') }.join
-  gal = hm['gallery'].each_with_index.map { |g, i| pic(g, alt: 'Наші роботи', sizes: '(max-width:600px) 84vw, 25vw', cls: (i == 0 || i == 3) ? 't' : nil) }.join
+  gal = hm['gallery'].each_with_index.map { |g, i| pic(g, alt: WORK_ALT[g] || 'Наші роботи', sizes: '(max-width:600px) 84vw, 25vw', cls: (i == 0 || i == 3) ? 't' : nil) }.join
   ld = { '@context' => 'https://schema.org', '@type' => 'HomeAndConstructionBusiness', 'name' => 'Маркіза ІФ', 'url' => abs('/'), 'telephone' => s['phone'], 'email' => s['email'],
          'address' => { '@type' => 'PostalAddress', 'streetAddress' => 'вул. Галицька 34б, офіс 402', 'addressLocality' => 'Івано-Франківськ', 'postalCode' => '76019', 'addressCountry' => 'UA' },
          'sameAs' => s['socials'].values }
@@ -651,6 +652,7 @@ def page_home
         <div class="wrap">
           <div class="section-head rv"><div><span class="eyebrow" style="color:#ffb77a">Наші роботи</span><h2>Усе наше натхнення</h2></div><a class="btn btn-ghost" href="#{url('/gallery')}">Вся галерея <span class="arrow">→</span></a></div>
           <div class="gal rv" data-dots data-lightbox>#{gal}</div>
+          <p class="gal-more rv">З більшою кількістю наших робіт можете ознайомитись у нас в <span><a href="#{s['socials']['instagram']}" target="_blank" rel="noopener"><svg viewBox="0 0 18 18" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="14" height="14" rx="4"/><circle cx="9" cy="9" r="3.2"/></svg>Instagram</a> і <a href="#{s['socials']['tiktok']}" target="_blank" rel="noopener"><svg viewBox="0 0 18 18" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M12.6 2h-2.5v9.9a2.2 2.2 0 1 1-1.6-2.1V7.2a4.7 4.7 0 1 0 4.1 4.7V7a5.6 5.6 0 0 0 3.3 1.1V5.6A3.3 3.3 0 0 1 12.6 2z"/></svg>TikTok</a></span></p>
         </div>
       </section>
       #{reviews_section}
