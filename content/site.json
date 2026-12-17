@@ -8,6 +8,7 @@
   "address": "м. Івано-Франківськ, вул. Галицька 34б, офіс 402",
   "address_short": "вул. Галицька 34б, оф. 402",
   "telegram": "https://t.me/+380982678561",
+  "xl": ["1720d3_9293362a496843fd989532ef21a88f10~mv2.jpg", "1720d3_17c1f3b3f7954b6fa9f7658cc69b8f3e~mv2.jpg", "1720d3_0ec06244f3254b8d8959ff98bcc06365~mv2.webp"],
   "form_endpoint": "https://script.google.com/macros/s/AKfycbwf9RrPgwDJKapk9y0hkgnCnZBwmAWYUDwMPHy0BFIFro8q1qZ_i19gwQ4OaX4XTS2o/exec",
   "viber": "viber://chat?number=%2B380982678561",
   "google_place_id": "ChIJkVniNP3BMEcRjKikJJa440U",
@@ -27,7 +28,7 @@
     ["Контакти", "/contacts"]
   ],
   "categories": [
-    { "slug": "pergola", "title": "Перголи", "desc": "Біокліматичні та тентові, з LED-підсвіткою", "img": "1720d3_e8a91b1297a44090abf51a9d5c7cb5bf~mv2.jpg" },
+    { "slug": "pergola", "title": "Перголи", "desc": "Біокліматичні та тентові, з LED-підсвіткою", "img": "1720d3_9293362a496843fd989532ef21a88f10~mv2.jpg" },
     { "slug": "markiza", "title": "Маркізи", "desc": "Ліктьові, вітринні, ковшеві", "img": "1720d3_7249c200e77141fb87a5cb0f096de9af~mv2.jpeg" },
     { "slug": "umbrellas", "title": "Парасолі", "desc": "Для кафе, терас і дому", "img": "1720d3_404891df9b9a4cbc9e33e3eba679cb84~mv2.png" },
     { "slug": "framelessglazing", "title": "Безрамне скління", "desc": "Тераси та альтанки", "img": "1720d3_c949dec76fae43e5972922032fe94ce3~mv2.jpg" },
