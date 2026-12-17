@@ -763,3 +763,11 @@ ul.checks.prose { margin-top: 18px; }
 .soc-links { display: flex; gap: 12px; flex: none; }
 .soc .btn { display: inline-flex; align-items: center; gap: 10px; }
 @media (max-width: 900px) { .soc { flex-direction: column; align-items: flex-start; gap: 24px; margin-top: 44px; padding: 28px 22px; } .soc h2 { font-size: 25px; } .soc-links { width: 100%; } .soc .btn { flex: 1; justify-content: center; } }
+
+/* Line with social links under the home gallery */
+.gal-more { margin-top: 30px; text-align: center; font-size: 16px; line-height: 1.9; color: rgba(255,255,255,.75); }
+.gal-more a { display: inline-flex; align-items: center; gap: 7px; vertical-align: bottom; margin: 0 3px; color: #fff; font-weight: 700; border-bottom: 1px solid var(--accent); transition: color .25s; }
+.gal-more a svg { width: 18px; height: 18px; color: var(--accent); }
+.gal-more a:hover { color: var(--accent); }
+@media (max-width: 600px) { .gal-more { margin-top: 22px; font-size: 15px; } }
+.gal-more span { white-space: nowrap; }
