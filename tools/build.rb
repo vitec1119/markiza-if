@@ -96,9 +96,11 @@ EXTRA_AUTOMATICS = %w[st45 st45i st45r st45nhk 45r magneticdeluxe magneticdeluxe
 
 def h(s) CGI.escapeHTML(s.to_s) end
 # where the site is served right now (GitHub gives it in the workflow); canonical/og links use it
-SITE_URL = (ENV['SITE_URL'].to_s.empty? ? SITE['domain'] : ENV['SITE_URL']).sub(%r{/\z}, '')
+# (on the real domain always the exact https://www address, whatever GitHub reports)
+ON_DOMAIN = ENV['SITE_URL'].to_s.empty? || ENV['SITE_URL'].include?(SITE['domain'].sub(%r{\Ahttps?://(www\.)?}, ''))
+SITE_URL = (ON_DOMAIN ? SITE['domain'] : ENV['SITE_URL']).sub(%r{/\z}, '')
 # index only on the real domain: a temporary *.github.io copy must not compete with it in Google
-INDEX = SITE_URL.include?(SITE['domain'].sub(%r{\Ahttps?://(www\.)?}, ''))
+INDEX = ON_DOMAIN
 # GitHub Pages serves folders as /page/ — link there directly, no redirect
 def slash(path)
   pth, frag = path.split('#', 2)
@@ -180,7 +182,7 @@ def logo_html(cls = 'logo')
 end
 
 def head(title:, desc:, path:, image: nil, preload_html: '', jsonld: nil, noindex: false)
-  full_title = title.include?('Маркіза ІФ') ? title : "#{title} | Маркіза ІФ"
+  full_title = title.include?('Маркіза ІФ') || title.size > 52 ? title : "#{title} | Маркіза ІФ"
   image = SITE['home']['hero'] unless image && IMGS[image]
   og_img = "#{SITE_URL}/assets/img/#{IMGS[image]['name']}-800.webp"
   <<~HTML
