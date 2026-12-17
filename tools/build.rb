@@ -133,12 +133,23 @@ def first_image(p)
 end
 
 # ---------- image helpers ----------
+# Product pictures on a white background: shown whole in cards and sliders instead of being cropped
+CUTOUT = %w[
+  471ee207b7e447 e83a14dc81494b 24f0026b09694b 9059e3e1f2ca4f 9494e283e7ec4f 445212d183b441 e89d4d74ff794c
+  cec9f9a90be345 4a29a768b22243 cc1d31c4eb274f dc5c4350eb304e dcc538d56b224e 292daf68c64043 6f7122c75f1949
+  b3b0a1f05a4a48 eb989ca0d2804b b630c8c06a3348 35f90470ac5542 2a7517b7c1c542 f9729784e65743 b3961d33ed2444
+  add5d7344aff47 c207debf752b42 0f4b6f8c8b9b49 52107b6dfe6846 a96c52d080ac43 659c3fcd880e41
+  b1c4791fb0a542 efa4367fb16844 f85a8d206f5f43 fe11730ee4d545 f03b59a6d2be48 f9670f6d77664b 473232450fe940
+  aae6809295ca45 b17cca2a67e049 1dbb9486530944 2c54954318204b bd496a0ac59f47 b2a6817308284b
+  73a3b663d14f40 00dd39a7bcee4c 26c36e2cca5545 fc83b1f5c4d047 328d2dea43114e 93c31623ab3b49
+].freeze
 def pic(id, alt: '', sizes: '100vw', cls: nil, eager: false, attrs: '')
   info = IMGS[id] or (id ? abort("Немає фото #{id} у content/images.json") : (return ''))
   n = info['name']; w = info['w']; hh = info['h']
   small_w = [w, 800].min
   srcset = w > 800 ? "#{asset("#{info['dir'] || 'img'}/#{n}-800.avif")} #{small_w}w, #{asset("#{info['dir'] || 'img'}/#{n}-1600.avif")} #{w}w" : "#{asset("#{info['dir'] || 'img'}/#{n}-800.avif")} #{small_w}w"
   srcset += ", #{asset("#{info['dir'] || 'img'}/#{n}-2560.avif")} #{info['xl']}w" if info['xl']
+  cls = [cls, 'cut'].compact.join(' ') if CUTOUT.include?(n)
   load = eager ? 'fetchpriority="high"' : 'loading="lazy"'
   %(<picture#{cls ? %( class="#{cls}") : ''}><source type="image/avif" srcset="#{srcset}" sizes="#{sizes}"><img src="#{asset("#{info['dir'] || 'img'}/#{n}-800.#{info['ext'] || 'webp'}")}" width="#{w}" height="#{hh}" alt="#{h(alt)}" #{load} decoding="async"#{attrs}></picture>)
 end
