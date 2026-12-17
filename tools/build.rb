@@ -10,6 +10,9 @@ OUT  = File.join(ROOT, 'docs')
 BASE = ENV['BASE'].to_s.sub(%r{/\z}, '')
 SITE = JSON.parse(File.read(File.join(ROOT, 'content/site.json')))
 IMGS = JSON.parse(File.read(File.join(ROOT, 'content/images.json')))
+# Own photos and videos of finished jobs (files in assets/work and assets/video), grouped by product page
+WORKS = JSON.parse(File.read(File.join(ROOT, 'content/works.json')))
+WORKS.each_value { |x| x['photos'].each { |i| IMGS[i['img']] = { 'name' => i['img'].sub('work/', ''), 'w' => i['w'], 'h' => i['h'], 'dir' => 'work', 'ext' => 'jpg' } } }
 PAGES_BUNDLE = File.join(ROOT, 'content/pages.json')
 PAGES = (File.exist?(PAGES_BUNDLE) ? JSON.parse(File.read(PAGES_BUNDLE)) : Dir[File.join(ROOT, 'content/pages/*.json')].map { |f| JSON.parse(File.read(f)) }).map { |j| [j['slug'], j] }.to_h
 VERSION = Time.now.strftime('%Y%m%d%H%M')
@@ -133,16 +136,16 @@ def pic(id, alt: '', sizes: '100vw', cls: nil, eager: false, attrs: '')
   info = IMGS[id] or (id ? abort("Немає фото #{id} у content/images.json") : (return ''))
   n = info['name']; w = info['w']; hh = info['h']
   small_w = [w, 800].min
-  srcset = w > 800 ? "#{asset("img/#{n}-800.avif")} #{small_w}w, #{asset("img/#{n}-1600.avif")} #{w}w" : "#{asset("img/#{n}-800.avif")} #{small_w}w"
-  srcset += ", #{asset("img/#{n}-2560.avif")} #{info['xl']}w" if info['xl']
+  srcset = w > 800 ? "#{asset("#{info['dir'] || 'img'}/#{n}-800.avif")} #{small_w}w, #{asset("#{info['dir'] || 'img'}/#{n}-1600.avif")} #{w}w" : "#{asset("#{info['dir'] || 'img'}/#{n}-800.avif")} #{small_w}w"
+  srcset += ", #{asset("#{info['dir'] || 'img'}/#{n}-2560.avif")} #{info['xl']}w" if info['xl']
   load = eager ? 'fetchpriority="high"' : 'loading="lazy"'
-  %(<picture#{cls ? %( class="#{cls}") : ''}><source type="image/avif" srcset="#{srcset}" sizes="#{sizes}"><img src="#{asset("img/#{n}-800.webp")}" width="#{w}" height="#{hh}" alt="#{h(alt)}" #{load} decoding="async"#{attrs}></picture>)
+  %(<picture#{cls ? %( class="#{cls}") : ''}><source type="image/avif" srcset="#{srcset}" sizes="#{sizes}"><img src="#{asset("#{info['dir'] || 'img'}/#{n}-800.#{info['ext'] || 'webp'}")}" width="#{w}" height="#{hh}" alt="#{h(alt)}" #{load} decoding="async"#{attrs}></picture>)
 end
 def preload(id, sizes = '100vw')
   info = IMGS[id] or return ''
   n = info['name']
-  set = info['w'] > 800 ? "#{asset("img/#{n}-800.avif")} 800w, #{asset("img/#{n}-1600.avif")} #{info['w']}w" : "#{asset("img/#{n}-800.avif")} #{info['w']}w"
-  set += ", #{asset("img/#{n}-2560.avif")} #{info['xl']}w" if info['xl']
+  set = info['w'] > 800 ? "#{asset("#{info['dir'] || 'img'}/#{n}-800.avif")} 800w, #{asset("#{info['dir'] || 'img'}/#{n}-1600.avif")} #{info['w']}w" : "#{asset("#{info['dir'] || 'img'}/#{n}-800.avif")} #{info['w']}w"
+  set += ", #{asset("#{info['dir'] || 'img'}/#{n}-2560.avif")} #{info['xl']}w" if info['xl']
   %(<link rel="preload" as="image" type="image/avif" imagesrcset="#{set}" imagesizes="#{sizes}" fetchpriority="high">)
 end
 
@@ -260,7 +263,6 @@ def footer
             <p>Маркізи, перголи, парасолі, безрамне скління та системи сонцезахисту в Івано-Франківську.</p>
             <div class="socials">
               <a href="#{s['instagram']}" aria-label="Instagram" target="_blank" rel="noopener"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="14" height="14" rx="4"/><circle cx="9" cy="9" r="3.2"/></svg></a>
-              <a href="#{s['facebook']}" aria-label="Facebook" target="_blank" rel="noopener"><svg width="18" height="18" fill="currentColor"><path d="M10.5 17v-6.5h2.2l.3-2.6h-2.5V6.3c0-.7.2-1.2 1.3-1.2H13V2.8c-.2 0-1-.1-2-.1-2 0-3.3 1.2-3.3 3.4v1.9H5.5v2.6h2.2V17z"/></svg></a>
               <a href="#{s['tiktok']}" aria-label="TikTok" target="_blank" rel="noopener"><svg width="18" height="18" fill="currentColor"><path d="M12.6 2h-2.5v9.9a2.2 2.2 0 1 1-1.6-2.1V7.2a4.7 4.7 0 1 0 4.1 4.7V7a5.6 5.6 0 0 0 3.3 1.1V5.6A3.3 3.3 0 0 1 12.6 2z"/></svg></a>
             </div>
           </div>
@@ -412,6 +414,8 @@ def page_product(p)
   # slider: hero + every image block
   slides = []
   slides << p['hero'] if p['hero']
+  works = WORKS[slug] || { 'photos' => [], 'videos' => [] }
+  slides.concat(works['photos'])
   blocks.each { |b| slides.concat(b['items']) if b['type'] == 'images' }
   slides = slides.uniq { |x| x['img'] }.select { |x| IMGS[x['img']] }
   rest = blocks.reject { |b| b['type'] == 'images' }
@@ -460,12 +464,39 @@ def page_product(p)
           </div>
         </div>
       </section>
+      #{works['videos'].empty? ? '' : %(<section class="w-videos"><div class="wrap"><div class="section-head rv"><div><span class="eyebrow">Наші роботи</span><h2>Відео з об’єктів</h2></div></div>#{work_videos(works['videos'])}</div></section>)}
       #{rest.empty? ? '' : %(<section class="c-body p-more"><div class="wrap"><span class="eyebrow rv">Про модель</span>#{render_blocks(rest)}</div></section>)}
       #{CAT_BY[slug] ? %(<section class="c-more"><div class="wrap"><div class="section-head rv"><div><span class="eyebrow">Інші продукти</span><h2>Також може зацікавити</h2></div><a class="btn btn-dark" href="#{url('/products')}">Усі продукти <span class="arrow">→</span></a></div><div class="related">#{CATS.reject { |c| c['slug'] == slug }.first(3).map { |c| cat_card(c) }.join}</div></div></section>) : ''}
       #{siblings.empty? ? '' : %(<section class="c-more"><div class="wrap"><div class="section-head rv"><div><span class="eyebrow">Схожі продукти</span><h2>#{h(pcat ? "Інші моделі: #{pcat['title'].downcase}" : 'Інші моделі')}</h2></div><a class="btn btn-dark" href="#{url("/#{parent}")}">Усі моделі <span class="arrow">→</span></a></div><div class="mcards scroll">#{siblings.map { |c| model_card(c['href'], c['img'], c['title'], c['alt']) }.join}</div></div></section>)}
     HTML
   html += cta_section(title: "Розрахуємо вартість: #{name}", interest: pcat && pcat['title']) + footer
   write("/#{slug}", html)
+end
+
+def work_videos(list)
+  cards = list.map do |v|
+    <<~HTML
+      <div class="prod-video rv"><button type="button" data-video="#{asset("video/#{v['src']}.mp4")}" data-muted aria-label="Дивитися відео: #{h(v['title'])}">
+        <picture><source type="image/avif" srcset="#{asset("video/#{v['src']}.avif")}"><img src="#{asset("video/#{v['src']}.jpg")}" width="#{v['w']}" height="#{v['h']}" alt="#{h(v['title'])}" loading="lazy" decoding="async"></picture>
+        <span class="prod-play"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span>
+        <span class="prod-cap"><b>#{h(v['title'])}</b>#{h(v['time'])}</span>
+      </button></div>
+    HTML
+  end
+  %(<div class="w-row">#{cards.join}</div>)
+end
+
+def social_section
+  s = SITE['socials']
+  <<~HTML
+    <div class="soc rv">
+      <div><h2>Більше робіт у TikTok та Instagram</h2><p>Там ви можете дізнатися більше про наші вироби й побачити приклади готових робіт.</p></div>
+      <div class="soc-links">
+        <a class="btn btn-accent" href="#{s['tiktok']}" target="_blank" rel="noopener"><svg viewBox="0 0 18 18" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M12.6 2h-2.5v9.9a2.2 2.2 0 1 1-1.6-2.1V7.2a4.7 4.7 0 1 0 4.1 4.7V7a5.6 5.6 0 0 0 3.3 1.1V5.6A3.3 3.3 0 0 1 12.6 2z"/></svg> TikTok</a>
+        <a class="btn btn-ghost" href="#{s['instagram']}" target="_blank" rel="noopener"><svg viewBox="0 0 18 18" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="14" height="14" rx="4"/><circle cx="9" cy="9" r="3.2"/></svg> Instagram</a>
+      </div>
+    </div>
+  HTML
 end
 
 def simple_hero(title, sub = nil, crumb = nil)
@@ -693,12 +724,14 @@ end
 def page_gallery
   seo = SITE['seo']['gallery']; p = PAGES['gallery']
   imgs = []
+  WORKS.each_value { |x| imgs.concat(x['photos']) }
+  videos = WORKS.values.flat_map { |x| x['videos'] }
   imgs << p['hero'] if p['hero']
   p['blocks'].each { |b| imgs.concat(b['items']) if b['type'] == 'images' }
   imgs = imgs.uniq { |x| x['img'] }
-  html = head(title: seo['title'], desc: seo['description'], path: '/gallery', image: imgs[0] && imgs[0]['img']) + header(active: '/gallery', light: true) +
+  html = head(title: seo['title'], desc: seo['description'], path: '/gallery', image: p['hero'] && p['hero']['img']) + header(active: '/gallery', light: true) +
     simple_hero('Галерея', 'Надихайтеся нашими проєктами!') +
-    %(<section class="s-body"><div class="wrap"><div class="masonry" data-lightbox>#{imgs.map { |x| pic(x['img'], alt: x['alt'].to_s.empty? ? 'Наш проєкт — Маркіза ІФ' : x['alt'], sizes: '(max-width:600px) 50vw, 33vw') }.join}</div></div></section>) +
+    %(<section class="s-body"><div class="wrap"><div class="masonry" data-lightbox>#{imgs.map { |x| pic(x['img'], alt: x['alt'].to_s.empty? ? 'Наш проєкт — Маркіза ІФ' : x['alt'], sizes: '(max-width:600px) 50vw, 33vw') }.join}</div>#{videos.empty? ? '' : %(<h2 class="w-title rv">Відео з об’єктів</h2>#{work_videos(videos)})}#{social_section}</div></section>) +
     reviews_section + cta_section + footer
   write('/gallery', html)
 end
@@ -765,6 +798,7 @@ def copy_assets
   FileUtils.cp(File.join(ROOT, 'assets/favicon.svg'), File.join(OUT, 'assets/favicon.svg'))
   # images: copy only the ones in use (rsync keeps unchanged files)
   FileUtils.cp_r(File.join(ROOT, 'assets/video'), File.join(OUT, 'assets/'))
+  FileUtils.cp_r(File.join(ROOT, 'assets/work'), File.join(OUT, 'assets/'))
   FileUtils.mkdir_p(File.join(OUT, 'assets/img'))
   system('rsync', '-a', '--delete', File.join(ROOT, 'assets/img/'), File.join(OUT, 'assets/img/'))
 end
