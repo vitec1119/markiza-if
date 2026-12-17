@@ -123,6 +123,7 @@ document.querySelectorAll('form[data-lead]').forEach(f => f.addEventListener('su
 document.querySelectorAll('[data-video]').forEach(b => b.addEventListener('click', () => {
   const v = document.createElement('video');
   v.src = b.dataset.video; v.controls = true; v.autoplay = true; v.playsInline = true;
+  v.muted = 'muted' in b.dataset;
   v.poster = b.querySelector('img').currentSrc;
   b.replaceWith(v); v.focus(); v.play().catch(() => {});
 }));
