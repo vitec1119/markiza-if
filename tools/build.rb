@@ -546,7 +546,7 @@ def production_section
       <div class="wrap prod-grid">
         <div class="rv">
           <span class="eyebrow">Наше виробництво</span>
-          <h2>Робимо самі — від профілю до готової маркізи</h2>
+          <h2>Робимо самі — від профілю до готового виробу</h2>
           <p class="lead">Маркізи й перголи ми виготовляємо у власному цеху, тому відповідаємо за кожен розмір, колір і шов.</p>
           <p class="prod-stat"><b>10 000+ м²</b><span>площа нашого<br>виробництва</span></p>
           <ol class="prod-list">
