@@ -46,7 +46,10 @@ def fix_case(str)
   # after a colon Ukrainian continues in lower case; mixed Cyrillic/Latin letters (Сommeo) -> Latin
   str.gsub(/: ([А-ЯІЇЄҐ])(?=[а-яіїєґ])/) { ": #{$1.downcase}" }.gsub(/С(?=[a-z])/, 'C')
 end
-TYPOS = { 'склінння' => 'скління', 'Прарусних' => 'Парусних', 'прарусних' => 'парусних', 'гільотиного' => 'гільйотинного', 'гільотиної' => 'гільйотинної', 'гільотиною' => 'гільйотинною', 'Гільотина-Система' => 'Гільйотинна система', 'гільотин' => 'гільйотин', 'Гільотин' => 'Гільйотин' }.freeze
+TYPOS = { 'склінння' => 'скління', 'Прарусних' => 'Парусних', 'прарусних' => 'парусних', 'гільотиного' => 'гільйотинного', 'гільотиної' => 'гільйотинної', 'гільотиною' => 'гільйотинною', 'Гільотина-Система' => 'Гільйотинна система', 'гільотин' => 'гільйотин', 'Гільотин' => 'Гільйотин',
+  'Вартысть тентовоъ перголи' => 'Тентова пергола Gonta 400', 'Оранжерельна' => 'Оранжерейна', 'Терасна маркіза р2010' => 'Терасна маркіза', 'Терасна маркіза р201' => 'Терасна маркіза',
+  'CarРort' => 'CarPort', 'СarРort' => 'CarPort', 'Нстворюючи' => 'створюючи', 'Маркіза Р ' => 'Маркіза P ', 'Маркіза c 870' => 'Касетна маркіза C 870',
+  'Маркіза і 780' => 'Балконна маркіза i 780', 'i 790' => 'i 780', 'Ковшева маркіза К 120' => 'Ковшева маркіза K 120' }.freeze
 H1_FIX = { 'sail' => 'Парусні системи' }.freeze
 def fix_typos(o)
   case o
@@ -90,6 +93,13 @@ DESC.group_by { |_, d| d }.each_value do |list|
   next if list.size < 2
   list.each { |slug, d| DESC[slug] = clip("#{PAGES[slug]['title']}. #{d}") }
 end
+# hand-written SEO texts (content/seo.json) win over the imported ones
+SEO = File.exist?(File.join(ROOT, 'content/seo.json')) ? JSON.parse(File.read(File.join(ROOT, 'content/seo.json'))).reject { |k, _| k.start_with?('_') && k != '_home' } : {}
+SEO.each do |slug, o|
+  DESC[slug] = o['description'] unless o['description'].to_s.empty?
+  PAGES[slug]['title'] = o['h1'] if PAGES[slug] && !o['h1'].to_s.empty?
+end
+def seo_title(slug, fallback) SEO.dig(slug, 'title').to_s.empty? ? fallback : SEO[slug]['title'] end
 def desc_for(p) DESC[p['slug']] end
 SPECIAL = %w[_home aboutus support contacts gallery blog products].freeze
 EXTRA_AUTOMATICS = %w[st45 st45i st45r st45nhk 45r magneticdeluxe magneticdeluxe15 meteosol2 shake singlechannelblock selvesepluss].freeze
@@ -181,6 +191,13 @@ def logo_html(cls = 'logo')
   %(<a href="#{url('/')}" class="#{cls}" aria-label="Маркіза ІФ — на головну">#{ICON[:mark]}<span class="wm"><b>МАРКІЗА<br> IF</b><small>Ваш захист від сонця</small></span></a>)
 end
 
+# Google Analytics 4: set "ga4": "G-XXXXXXX" in content/site.json; only on the real domain
+def ga4_html
+  id = SITE['ga4'].to_s
+  return '' if id.empty? || !INDEX
+  %(<script async src="https://www.googletagmanager.com/gtag/js?id=#{id}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','#{id}');</script>)
+end
+
 def head(title:, desc:, path:, image: nil, preload_html: '', jsonld: nil, noindex: false)
   full_title = title.include?('Маркіза ІФ') || title.size > 52 ? title : "#{title} | Маркіза ІФ"
   image = SITE['home']['hero'] unless image && IMGS[image]
@@ -203,6 +220,7 @@ def head(title:, desc:, path:, image: nil, preload_html: '', jsonld: nil, noinde
     <link rel="stylesheet" href="#{asset("css/style.css?v=#{VERSION}")}">
     <script src="#{asset("js/main.js?v=#{VERSION}")}" defer></script>
     #{jsonld ? %(<script type="application/ld+json">#{JSON.generate(jsonld)}</script>) : ''}
+    #{ga4_html}
     </head>
   HTML
 end
@@ -326,6 +344,8 @@ def render_blocks(blocks, skip_images: false)
       out << %(<ul class="checks checks-grid rv">#{b['items'].map { |li| %(<li>#{h(li)}</li>) }.join}</ul>)
     when 'faq'
       out << %(<div class="faq rv">#{b['items'].map { |f| %(<details><summary>#{h(f['q'])}</summary><p>#{h(f['a'])}</p></details>) }.join}</div>)
+      faq_ld = { '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => b['items'].map { |f| { '@type' => 'Question', 'name' => f['q'], 'acceptedAnswer' => { '@type' => 'Answer', 'text' => f['a'] } } } }
+      out << %(<script type="application/ld+json">#{JSON.generate(faq_ld)}</script>)
     when 'images'
       next if skip_images
       items = b['items'].uniq { |x| x['img'] }
@@ -384,7 +404,7 @@ def page_category(p)
   end.join("\n")
   others = CATS.reject { |c| c['slug'] == slug }.first(3)
   hero = p['hero'] ? p['hero']['img'] : cat && cat['img']
-  html = head(title: "#{title} в Івано-Франківську", desc: desc_for(p), path: "/#{slug}", image: hero, preload_html: preload(hero)) +
+  html = head(title: seo_title(slug, "#{title} в Івано-Франківську"), desc: desc_for(p), path: "/#{slug}", image: hero, preload_html: preload(hero)) +
     header(active: '/products') + <<~HTML
       <section class="c-hero">
         #{pic(hero, alt: p['hero'] ? p['hero']['alt'] : title, cls: 'c-hero-bg', eager: true)}
@@ -454,7 +474,7 @@ def page_product(p)
   crumb << [name, nil]
   desc = desc_for(p)
   hero_img = slides.first && slides.first['img']
-  html = head(title: name, desc: desc, path: "/#{slug}", image: hero_img, preload_html: hero_img ? preload(hero_img, '(max-width:1000px) 100vw, 640px') : '') +
+  html = head(title: seo_title(slug, name), desc: desc, path: "/#{slug}", image: hero_img, preload_html: hero_img ? preload(hero_img, '(max-width:1000px) 100vw, 640px') : '') +
     header(active: '/products', light: true) + <<~HTML
       <section class="p-hero">
         <div class="wrap">
@@ -629,16 +649,18 @@ def page_home
   gal = hm['gallery'].each_with_index.map { |g, i| pic(g, alt: WORK_ALT[g] || 'Наші роботи', sizes: '(max-width:600px) 84vw, 25vw', cls: (i == 0 || i == 3) ? 't' : nil) }.join
   ld = { '@context' => 'https://schema.org', '@type' => 'HomeAndConstructionBusiness', 'name' => 'Маркіза ІФ', 'url' => abs('/'), 'telephone' => s['phone'], 'email' => s['email'],
          'address' => { '@type' => 'PostalAddress', 'streetAddress' => 'вул. Галицька 34б, офіс 402', 'addressLocality' => 'Івано-Франківськ', 'postalCode' => '76019', 'addressCountry' => 'UA' },
+         'image' => "#{SITE_URL}/assets/img/#{IMGS[hm['hero']]['name']}-800.webp", 'hasMap' => s['maps_url'],
+         'areaServed' => [{ '@type' => 'AdministrativeArea', 'name' => 'Івано-Франківська область' }, { '@type' => 'AdministrativeArea', 'name' => 'Закарпатська область' }],
          'sameAs' => s['socials'].values }
   video_ld = { '@context' => 'https://schema.org', '@type' => 'VideoObject', 'name' => 'Виробництво Маркіза ІФ', 'description' => 'Як у нашому цеху виготовляють маркізи та перголи: обробка алюмінію, фарбування, розкрій і пошиття тканини.',
                'thumbnailUrl' => "#{SITE_URL}/assets/video/production.jpg", 'contentUrl' => "#{SITE_URL}/assets/video/production.mp4", 'uploadDate' => '2026-12-17T12:00:00+02:00', 'duration' => 'PT50S' }
-  html = head(title: 'Маркіза ІФ — маркізи, перголи та сонцезахист в Івано-Франківську', desc: 'Маркізи, перголи, парасолі, безрамне скління та автоматика. Безкоштовна консультація, замір, виготовлення й монтаж в Івано-Франківську та області.', path: '/', image: hm['hero'], preload_html: preload(hm['hero']), jsonld: [ld, video_ld]) +
+  html = head(title: seo_title('_home', 'Маркіза ІФ — маркізи, перголи та сонцезахист в Івано-Франківську'), desc: SEO.dig('_home', 'description') || 'Маркізи, перголи, парасолі, безрамне скління та автоматика. Безкоштовна консультація, замір, виготовлення й монтаж в Івано-Франківську та області.', path: '/', image: hm['hero'], preload_html: preload(hm['hero']), jsonld: [ld, video_ld]) +
     header(active: '/') + <<~HTML
       <section class="hero">
         #{pic(hm['hero'], alt: 'Ламельна пергола над терасою з басейном', cls: 'hero-bg', eager: true)}
         <div class="wrap">
           <span class="eyebrow">Маркізи · Перголи · Сонцезахист</span>
-          <h1>Більше життя <br>на вашій <em>терасі</em></h1>
+          <h1>Маркізи та перголи <br>для вашої <em>тераси</em></h1>
           <p>Проєктуємо, виготовляємо та монтуємо системи захисту від сонця й дощу для дому, кафе та бізнесу в Івано-Франківську.</p>
           <div class="hero-actions">
             <a class="btn btn-tg" #{tg_attrs} href="#{tg_href}">#{ICON[:tg]} Написати в Telegram</a>
@@ -838,10 +860,12 @@ end
 page_404
 redirect('/terraced', '/products')
 redirect('/c850', '/markiza')
+OLD_SLUGS = { '/а200' => '/a200', '/р100' => '/p100', '/р200' => '/p200', '/р400' => '/p400', '/с870' => '/c870', '/blank-15-3-1' => '/k120', '/blank-15-3-2-1-1-1-1-1-1' => '/a201' }.freeze
+OLD_SLUGS.each { |from, to| redirect(from, to) }
 redirect('/post/як-правильно-вибрати-тераснадошка', '/blog')
 File.write(File.join(OUT, '.nojekyll'), '')
 File.write(File.join(OUT, 'robots.txt'), "User-agent: *\nAllow: /\nSitemap: #{SITE_URL}/sitemap.xml\n")
-urls = $written.reject { |p| p.end_with?('.html') || p == '/terraced' || p == '/c850' || p.include?('тераснадошка') }
+urls = $written.reject { |p| p.end_with?('.html') || p == '/terraced' || p == '/c850' || p.include?('тераснадошка') || OLD_SLUGS.key?(p) }
 File.write(File.join(OUT, 'sitemap.xml'), %(<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n) +
   urls.map { |p| "<url><loc>#{abs(p)}</loc></url>" }.join("\n") + "\n</urlset>\n")
 puts "built #{$written.size} pages into docs/ (base: '#{BASE}')"
