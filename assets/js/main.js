@@ -111,6 +111,7 @@ document.querySelectorAll('form[data-lead]').forEach(f => f.addEventListener('su
     const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Надсилаємо…';
     try {
       await fetch(CFG.formEndpoint, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(d) });
+      track('generate_lead', { method: 'form', interest: d.interest || '' });
       done();
     } catch { btn.disabled = false; btn.textContent = 'Надіслати заявку'; alert('Не вдалося надіслати. Зателефонуйте нам: +38 (098) 267 85 61'); }
   } else {
@@ -127,3 +128,13 @@ document.querySelectorAll('[data-video]').forEach(b => b.addEventListener('click
   v.poster = b.querySelector('img').currentSrc;
   b.replaceWith(v); v.focus(); v.play().catch(() => {});
 }));
+
+// Analytics (GA4 only when it is installed): leads from the form and taps on phone / Telegram / Viber
+function track(name, params) { if (window.gtag) gtag('event', name, params || {}); }
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href]'); if (!a) return;
+  const href = a.getAttribute('href');
+  if (href.startsWith('tel:')) track('click_phone', { link_url: href });
+  else if (href.includes('t.me/') || a.hasAttribute('data-tg')) track('click_telegram');
+  else if (href.startsWith('viber:')) track('click_viber');
+});
