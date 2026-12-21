@@ -860,7 +860,7 @@ end
 page_404
 redirect('/terraced', '/products')
 redirect('/c850', '/markiza')
-OLD_SLUGS = { '/а200' => '/a200', '/р100' => '/p100', '/р200' => '/p200', '/р400' => '/p400', '/с870' => '/c870', '/blank-15-3-1' => '/k120', '/blank-15-3-2-1-1-1-1-1-1' => '/a201', '/gota100' => '/gonta100', '/gota200' => '/gonta200', '/gota300' => '/gonta300', '/barga100' => '/barda100', '/blank-8-1-1-1' => '/side-umbrellas' }.freeze
+OLD_SLUGS = { '/а200' => '/a200', '/р100' => '/p100', '/р200' => '/p200', '/р400' => '/p400', '/с870' => '/c870', '/blank-15-3-1' => '/k120', '/blank-15-3-2-1-1-1-1-1-1' => '/a201', '/gota100' => '/gonta100', '/gota200' => '/gonta200', '/gota300' => '/gonta300', '/barga100' => '/barda100', '/blank-8-1-1-1' => '/side-umbrellas', '/m855' => '/m850' }.freeze
 OLD_SLUGS.each { |from, to| redirect(from, to) }
 redirect('/post/як-правильно-вибрати-тераснадошка', '/blog')
 File.write(File.join(OUT, '.nojekyll'), '')
