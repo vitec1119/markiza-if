@@ -779,3 +779,22 @@ ul.checks.prose { margin-top: 18px; }
 .p-main picture.cut img { padding: 24px; }
 .thumbs button .cut img { padding: 4px; }
 @media (max-width: 600px) { .mcard-img .cut img { padding: 8px; } }
+
+/* subcategory pages: comparison table, numbered steps, links in text */
+.b-table { max-width: 860px; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 18px 0 30px; }
+.b-table table { width: 100%; min-width: 540px; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; font-size: 15.5px; }
+.b-table th, .b-table td { padding: 13px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.b-table thead th { background: var(--ink); color: #fff; font-weight: 700; }
+.b-table thead th:first-child { border-top-left-radius: 13px; }
+.b-table thead th:last-child { border-top-right-radius: 13px; }
+.b-table tbody th { font-weight: 700; color: var(--ink); width: 32%; }
+.b-table tbody tr:last-child > * { border-bottom: 0; }
+.steps-list { padding-left: 24px; }
+.steps-list li { margin: 10px 0; padding-left: 4px; }
+.steps-list li::marker { color: var(--accent-d); font-weight: 800; }
+.prose a, .c-lead a, .faq a { color: var(--accent-d); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 600px) {
+  .b-table table { min-width: 0; font-size: 14px; }
+  .b-table th, .b-table td { padding: 10px 9px; }
+  .b-table tbody th { width: auto; }
+}
