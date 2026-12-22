@@ -286,7 +286,8 @@ def cta_section(title: 'Розрахуємо вартість вашого пр�
 end
 
 def footer
-  prod = CATS.map { |c| %(<li><a href="#{url("/#{c['slug']}")}">#{h(c['title'])}</a></li>) }.join
+  prod = (CATS.map { |c| [c['title'], "/#{c['slug']}"] }).map { |t, pth| %(<li><a href="#{url(pth)}">#{h(t)}</a></li>) }.join +
+         [['ZIP-системи', '/zip'], ['Вартість', '/cost']].select { |_, pth| PAGES[pth[1..]] }.map { |t, pth| %(<li><a href="#{url(pth)}">#{h(t)}</a></li>) }.join
   comp = SITE['nav'][1..-1].reject { |_, p| p == '/products' }.map { |l, p| %(<li><a href="#{url(p)}">#{l}</a></li>) }.join
   s = SITE['socials']
   <<~HTML
@@ -351,10 +352,13 @@ def render_blocks(blocks, skip_images: false)
       head = b['head'].map { |c| %(<th scope="col">#{h(c)}</th>) }.join
       rows = b['rows'].map { |r| %(<tr>#{r.each_with_index.map { |c, j| j.zero? ? %(<th scope="row">#{h(c)}</th>) : %(<td>#{h(c)}</td>) }.join}</tr>) }.join
       out << %(<div class="b-table rv"><table><thead><tr>#{head}</tr></thead><tbody>#{rows}</tbody></table></div>)
+    when 'videos'
+      vids = b['from'].flat_map { |s| WORKS.dig(s, 'videos') || [] }
+      out << work_videos(vids) unless vids.empty?
     when 'steps'
       out << %(<ol class="steps-list prose rv">#{b['items'].map { |li| %(<li>#{rich(li)}</li>) }.join}</ol>)
     when 'list'
-      out << %(<ul class="checks prose rv">#{b['items'].map { |li| %(<li>#{h(li)}</li>) }.join}</ul>)
+      out << %(<ul class="checks prose rv">#{b['items'].map { |li| %(<li>#{rich(li)}</li>) }.join}</ul>)
     when 'checks'
       out << %(<ul class="checks checks-grid rv">#{b['items'].map { |li| %(<li>#{h(li)}</li>) }.join}</ul>)
     when 'faq'
@@ -471,10 +475,11 @@ def page_subcategory(p)
                  'provider' => { '@type' => 'HomeAndConstructionBusiness', 'name' => 'Маркіза ІФ', 'url' => abs('/'), 'telephone' => SITE['phone'],
                                  'address' => { '@type' => 'PostalAddress', 'streetAddress' => 'вул. Галицька 34б, офіс 402', 'addressLocality' => 'Івано-Франківськ', 'postalCode' => '76019', 'addressCountry' => 'UA' } },
                  'areaServed' => [{ '@type' => 'AdministrativeArea', 'name' => 'Івано-Франківська область' }, { '@type' => 'AdministrativeArea', 'name' => 'Закарпатська область' }] }
-  crumb = [['Головна', '/'], ['Продукти', '/products']]
+  crumb = [['Головна', '/']]
+  crumb << ['Продукти', '/products'] unless p['root']
   crumb << [pcat['title'], "/#{p['parent']}"] if pcat
   crumb << [p['crumb'] || p['title'], nil]
-  html = head(title: seo_title(slug, p.dig('seo', 'title') || p['title']), desc: desc_for(p), path: path, image: hero, preload_html: preload(hero), jsonld: [service_ld, item_ld]) +
+  html = head(title: seo_title(slug, p.dig('seo', 'title') || p['title']), desc: desc_for(p), path: path, image: hero, preload_html: preload(hero), jsonld: [(service_ld unless p['root']), (item_ld unless models.empty?)].compact) +
     header(active: '/products') + <<~HTML
       <section class="c-hero">
         #{pic(hero, alt: p['hero'] ? p['hero']['alt'] : p['title'], cls: 'c-hero-bg', eager: true)}
@@ -529,8 +534,8 @@ def page_product(p)
   end
   thumbs = slides.size > 1 ? %(<div class="thumbs">#{slides.first(8).each_with_index.map { |s, i| %(<button#{i.zero? ? ' class="on"' : ''} aria-label="Фото #{i + 1}">#{pic(s['img'], alt: '', sizes: '120px')}</button>) }.join}</div>) : ''
   crumb = [['Головна', '/'], ['Продукти', '/products']]
-  crumb << [pcat['title'], "/#{parent}"] if pcat
   sub = SUBCAT[slug] && PAGES[SUBCAT[slug]]
+  crumb << [pcat['title'], "/#{parent}"] if pcat && !(sub && sub['parent'].nil?)
   crumb << [sub['crumb'] || sub['title'], "/#{sub['slug']}"] if sub
   crumb << [name, nil]
   desc = desc_for(p)
@@ -767,12 +772,18 @@ def page_home
   write('/', html)
 end
 
+SECTION_LINKS = [['Маркізи на терасу', '/markiza/terrace'], ['Тентові перголи', '/pergola/tent'], ['Біокліматичні перголи', '/pergola/bioclimatic'], ['ZIP-системи', '/zip'], ['Вартість', '/cost']].freeze
+def section_chips
+  links = SECTION_LINKS.select { |_, pth| PAGES[pth[1..]] }
+  links.empty? ? '' : %(<div class="chipnav" style="margin-top:28px">#{links.map { |t, pth| %(<a href="#{url(pth)}">#{h(t)}</a>) }.join}</div>)
+end
+
 def page_products
   seo = SITE['seo']['products']
   cats_html = CATS.each_with_index.map { |c, i| cat_card(c, i.zero? ? 'big' : i == 5 ? 'wide' : '') }.join
   html = head(title: seo['title'], desc: seo['description'], path: '/products', image: CATS[0]['img']) + header(active: '/products', light: true) +
     simple_hero('Продукти', 'Ми віримо у високу якість, прості у використанні та безпечні рішення, адаптовані до потреб наших клієнтів.') +
-    %(<section class="s-body"><div class="wrap"><div class="cats">#{cats_html}</div></div></section>) +
+    %(<section class="s-body"><div class="wrap"><div class="cats">#{cats_html}</div>#{section_chips}</div></section>) +
     steps_section + cta_section + footer
   write('/products', html)
 end
