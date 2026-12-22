@@ -361,9 +361,11 @@ def render_blocks(blocks, skip_images: false)
       out << %(<div class="faq rv">#{b['items'].map { |f| %(<details><summary>#{h(f['q'])}</summary><p>#{rich(f['a'])}</p></details>) }.join}</div>)
       faq_ld = { '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => b['items'].map { |f| { '@type' => 'Question', 'name' => f['q'], 'acceptedAnswer' => { '@type' => 'Answer', 'text' => plain(f['a']) } } } }
       out << %(<script type="application/ld+json">#{JSON.generate(faq_ld)}</script>)
-    when 'images'
+    when 'images', 'works'
       next if skip_images
-      items = b['items'].uniq { |x| x['img'] }
+      # 'works': real-object photos from content/works.json, as [[model slug, how many], ...]
+      src = b['type'] == 'works' ? b['from'].flat_map { |s, n| (WORKS.dig(s, 'photos') || []).first(n || 99) } : b['items']
+      items = src.uniq { |x| x['img'] }
       cls = items.size == 1 ? 'one' : items.size == 2 ? 'two' : 'many'
       out << %(<div class="b-gal #{cls} rv" data-lightbox>#{items.map { |x| pic(x['img'], alt: x['alt'], sizes: items.size == 1 ? '(max-width:1200px) 100vw, 1200px' : '(max-width:600px) 100vw, 50vw') }.join}</div>)
     when 'cards'
