@@ -130,6 +130,10 @@ PAGES.each_value do |p|
   p['blocks'].each { |b| next unless b['type'] == 'cards'; b['items'].each { |c| PARENT[c['href'].sub(%r{\A/}, '')] ||= p['slug'] } }
 end
 EXTRA_AUTOMATICS.each { |s| PARENT[s] ||= 'automatics' if PAGES[s] }
+# subcategories (kind "subcategory", slug like "markiza/terrace"): a model listed in one gets it in its breadcrumbs
+SUBCATS = PAGES.values.select { |p| p['kind'] == 'subcategory' }
+SUBCAT = {}
+SUBCATS.each { |p| p['blocks'].each { |b| next unless b['type'] == 'cards'; b['items'].each { |c| SUBCAT[c['href'].sub(%r{\A/}, '')] ||= p['slug'] } } }
 POSTS = PAGES.values.select { |p| p['slug'].start_with?('post__') }
 POST_ORDER = ['тентові-перголи', 'сонцезахисні-маркізи', 'безрамне-скління', 'перголи-як-обрати']
 POSTS.sort_by! { |p| POST_ORDER.index { |k| p['slug'].include?(k) } || 9 }
@@ -330,6 +334,11 @@ def model_card(href, img, title, alt = '')
   %(<a class="mcard rv" href="#{url(href)}"><div class="mcard-img">#{pic(img, alt: alt.to_s.empty? ? t : alt, sizes: '(max-width:600px) 50vw, 300px')}</div><div class="mcard-body"><h3>#{h(t)}</h3><span>Детальніше <span class="arrow">→</span></span></div></a>)
 end
 
+# escaped text with inner-site links written as [words](/path)
+LINK_RE = %r{\[([^\]]+)\]\((/[^)\s]*)\)}
+def rich(s) h(s).gsub(LINK_RE) { %(<a href="#{url($2)}">#{$1}</a>) } end
+def plain(s) s.to_s.gsub(LINK_RE, '\1') end
+
 def render_blocks(blocks, skip_images: false)
   out = []
   blocks.each_with_index do |b, i|
@@ -337,14 +346,20 @@ def render_blocks(blocks, skip_images: false)
     when 'heading' then out << %(<h2 class="b-h rv">#{h(b['text'])}</h2>)
     when 'subheading' then out << %(<h3 class="b-sh rv">#{h(b['text'])}</h3>)
     when 'text'
-      out << %(<div class="prose rv">#{b['paras'].map { |p| %(<p>#{h(p)}</p>) }.join}</div>)
+      out << %(<div class="prose rv">#{b['paras'].map { |p| %(<p>#{rich(p)}</p>) }.join}</div>)
+    when 'table'
+      head = b['head'].map { |c| %(<th scope="col">#{h(c)}</th>) }.join
+      rows = b['rows'].map { |r| %(<tr>#{r.each_with_index.map { |c, j| j.zero? ? %(<th scope="row">#{h(c)}</th>) : %(<td>#{h(c)}</td>) }.join}</tr>) }.join
+      out << %(<div class="b-table rv"><table><thead><tr>#{head}</tr></thead><tbody>#{rows}</tbody></table></div>)
+    when 'steps'
+      out << %(<ol class="steps-list prose rv">#{b['items'].map { |li| %(<li>#{rich(li)}</li>) }.join}</ol>)
     when 'list'
       out << %(<ul class="checks prose rv">#{b['items'].map { |li| %(<li>#{h(li)}</li>) }.join}</ul>)
     when 'checks'
       out << %(<ul class="checks checks-grid rv">#{b['items'].map { |li| %(<li>#{h(li)}</li>) }.join}</ul>)
     when 'faq'
-      out << %(<div class="faq rv">#{b['items'].map { |f| %(<details><summary>#{h(f['q'])}</summary><p>#{h(f['a'])}</p></details>) }.join}</div>)
-      faq_ld = { '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => b['items'].map { |f| { '@type' => 'Question', 'name' => f['q'], 'acceptedAnswer' => { '@type' => 'Answer', 'text' => f['a'] } } } }
+      out << %(<div class="faq rv">#{b['items'].map { |f| %(<details><summary>#{h(f['q'])}</summary><p>#{rich(f['a'])}</p></details>) }.join}</div>)
+      faq_ld = { '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => b['items'].map { |f| { '@type' => 'Question', 'name' => f['q'], 'acceptedAnswer' => { '@type' => 'Answer', 'text' => plain(f['a']) } } } }
       out << %(<script type="application/ld+json">#{JSON.generate(faq_ld)}</script>)
     when 'images'
       next if skip_images
@@ -442,6 +457,48 @@ def page_category(p)
   write("/#{slug}", html)
 end
 
+# subcategory: hand-written commercial page under a category, e.g. /markiza/terrace/
+def page_subcategory(p)
+  slug = p['slug']; path = "/#{slug}"
+  pcat = CAT_BY[p['parent']]
+  hero = p['hero'] ? p['hero']['img'] : pcat && pcat['img']
+  models = p['blocks'].select { |b| b['type'] == 'cards' }.flat_map { |b| b['items'] }
+  item_ld = { '@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => p['title'],
+              'itemListElement' => models.each_with_index.map { |c, i| { '@type' => 'ListItem', 'position' => i + 1, 'name' => c['title'] || card_title(c['href'].sub(%r{\A/}, '')), 'url' => abs(c['href']) } } }
+  service_ld = { '@context' => 'https://schema.org', '@type' => 'Service', 'name' => p['crumb'] || p['title'], 'serviceType' => p['crumb'] || p['title'], 'url' => abs(path),
+                 'provider' => { '@type' => 'HomeAndConstructionBusiness', 'name' => 'Маркіза ІФ', 'url' => abs('/'), 'telephone' => SITE['phone'],
+                                 'address' => { '@type' => 'PostalAddress', 'streetAddress' => 'вул. Галицька 34б, офіс 402', 'addressLocality' => 'Івано-Франківськ', 'postalCode' => '76019', 'addressCountry' => 'UA' } },
+                 'areaServed' => [{ '@type' => 'AdministrativeArea', 'name' => 'Івано-Франківська область' }, { '@type' => 'AdministrativeArea', 'name' => 'Закарпатська область' }] }
+  crumb = [['Головна', '/'], ['Продукти', '/products']]
+  crumb << [pcat['title'], "/#{p['parent']}"] if pcat
+  crumb << [p['crumb'] || p['title'], nil]
+  html = head(title: seo_title(slug, p.dig('seo', 'title') || p['title']), desc: desc_for(p), path: path, image: hero, preload_html: preload(hero), jsonld: [service_ld, item_ld]) +
+    header(active: '/products') + <<~HTML
+      <section class="c-hero">
+        #{pic(hero, alt: p['hero'] ? p['hero']['alt'] : p['title'], cls: 'c-hero-bg', eager: true)}
+        <div class="wrap">
+          #{crumbs(crumb)}
+          <h1>#{h(p['title'])}</h1>
+          #{p['subtitle'] ? %(<p class="c-sub">#{h(p['subtitle'])}</p>) : ''}
+          <div class="hero-actions">
+            <a class="btn btn-accent" href="#contacts">Розрахувати вартість</a>
+            <a class="btn btn-tg" #{tg_attrs} href="#{tg_href}">#{ICON[:tg]} Telegram</a>
+            <a class="btn btn-ghost" href="#{SITE['viber']}">Viber</a>
+          </div>
+          <p class="fast"><i class="dot"></i> Відповідаємо протягом <b>15 хвилин</b></p>
+        </div>
+      </section>
+      #{p['lead'] ? %(<section class="c-intro"><div class="wrap"><p class="c-lead rv">#{rich(p['lead'])}</p></div></section>) : ''}
+      <section class="c-body">
+        <div class="wrap">
+          #{render_blocks(p['blocks'])}
+        </div>
+      </section>
+    HTML
+  html += cta_section(title: p['cta'] || 'Розрахуємо вартість вашого проєкту', interest: pcat && pcat['title']) + footer
+  write(path, html)
+end
+
 def page_product(p)
   slug = p['slug']; parent = PARENT[slug]; pcat = parent && CAT_BY[parent]
   blocks = JSON.parse(JSON.generate(p['blocks']))
@@ -471,6 +528,8 @@ def page_product(p)
   thumbs = slides.size > 1 ? %(<div class="thumbs">#{slides.first(8).each_with_index.map { |s, i| %(<button#{i.zero? ? ' class="on"' : ''} aria-label="Фото #{i + 1}">#{pic(s['img'], alt: '', sizes: '120px')}</button>) }.join}</div>) : ''
   crumb = [['Головна', '/'], ['Продукти', '/products']]
   crumb << [pcat['title'], "/#{parent}"] if pcat
+  sub = SUBCAT[slug] && PAGES[SUBCAT[slug]]
+  crumb << [sub['crumb'] || sub['title'], "/#{sub['slug']}"] if sub
   crumb << [name, nil]
   desc = desc_for(p)
   hero_img = slides.first && slides.first['img']
@@ -855,7 +914,11 @@ page_generic('support', steps_section)
 POSTS.each { |p| page_post(p) }
 PAGES.each_value do |p|
   next if SPECIAL.include?(p['slug']) || p['slug'].start_with?('post__')
-  p['kind'] == 'category' ? page_category(p) : page_product(p)
+  case p['kind']
+  when 'category' then page_category(p)
+  when 'subcategory' then page_subcategory(p)
+  else page_product(p)
+  end
 end
 page_404
 redirect('/terraced', '/products')
