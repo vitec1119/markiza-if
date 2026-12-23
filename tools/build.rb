@@ -772,7 +772,7 @@ def page_home
   write('/', html)
 end
 
-SECTION_LINKS = [['Маркізи на терасу', '/markiza/terrace'], ['Тентові перголи', '/pergola/tent'], ['Біокліматичні перголи', '/pergola/bioclimatic'], ['ZIP-системи', '/zip'], ['Вартість', '/cost']].freeze
+SECTION_LINKS = [['Маркізи на терасу', '/markiza/terrace'], ['Маркізи на балкон', '/markiza/balcony'], ['Тентові перголи', '/pergola/tent'], ['Біокліматичні перголи', '/pergola/bioclimatic'], ['ZIP-системи', '/zip'], ['Вартість', '/cost']].freeze
 def section_chips
   links = SECTION_LINKS.select { |_, pth| PAGES[pth[1..]] }
   links.empty? ? '' : %(<div class="chipnav" style="margin-top:28px">#{links.map { |t, pth| %(<a href="#{url(pth)}">#{h(t)}</a>) }.join}</div>)
@@ -936,7 +936,7 @@ end
 page_404
 redirect('/terraced', '/products')
 redirect('/c850', '/markiza')
-OLD_SLUGS = { '/а200' => '/a200', '/р100' => '/p100', '/р200' => '/p200', '/р400' => '/p400', '/с870' => '/c870', '/blank-15-3-1' => '/k120', '/blank-15-3-2-1-1-1-1-1-1' => '/a201', '/gota100' => '/gonta100', '/gota200' => '/gonta200', '/gota300' => '/gonta300', '/barga100' => '/barda100', '/blank-8-1-1-1' => '/side-umbrellas', '/m855' => '/m850' }.freeze
+OLD_SLUGS = { '/а200' => '/a200', '/р100' => '/p100', '/р200' => '/p200', '/р400' => '/p400', '/с870' => '/c870', '/blank-15-3-1' => '/k120', '/blank-15-3-2-1-1-1-1-1-1' => '/a201', '/gota100' => '/gonta100', '/gota200' => '/gonta200', '/gota300' => '/gonta300', '/barga100' => '/barda100', '/blank-8-1-1-1' => '/side-umbrellas', '/m855' => '/m850', '/selvesem-r' => '/selvesemr' }.freeze
 OLD_SLUGS.each { |from, to| redirect(from, to) }
 redirect('/post/як-правильно-вибрати-тераснадошка', '/blog')
 File.write(File.join(OUT, '.nojekyll'), '')
