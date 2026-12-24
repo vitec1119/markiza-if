@@ -287,7 +287,7 @@ end
 
 def footer
   prod = (CATS.map { |c| [c['title'], "/#{c['slug']}"] }).map { |t, pth| %(<li><a href="#{url(pth)}">#{h(t)}</a></li>) }.join +
-         [['ZIP-системи', '/zip'], ['Вартість', '/cost']].select { |_, pth| PAGES[pth[1..]] }.map { |t, pth| %(<li><a href="#{url(pth)}">#{h(t)}</a></li>) }.join
+         [['ZIP-системи', '/zip'], ['Для кафе й ресторанів', '/horeca'], ['Вартість', '/cost']].select { |_, pth| PAGES[pth[1..]] }.map { |t, pth| %(<li><a href="#{url(pth)}">#{h(t)}</a></li>) }.join
   comp = SITE['nav'][1..-1].reject { |_, p| p == '/products' }.map { |l, p| %(<li><a href="#{url(p)}">#{l}</a></li>) }.join
   s = SITE['socials']
   <<~HTML
@@ -772,7 +772,7 @@ def page_home
   write('/', html)
 end
 
-SECTION_LINKS = [['Маркізи на терасу', '/markiza/terrace'], ['Маркізи на балкон', '/markiza/balcony'], ['Тентові перголи', '/pergola/tent'], ['Біокліматичні перголи', '/pergola/bioclimatic'], ['ZIP-системи', '/zip'], ['Вартість', '/cost']].freeze
+SECTION_LINKS = [['Маркізи на терасу', '/markiza/terrace'], ['Маркізи на балкон', '/markiza/balcony'], ['Тентові перголи', '/pergola/tent'], ['Біокліматичні перголи', '/pergola/bioclimatic'], ['ZIP-системи', '/zip'], ['Для кафе й ресторанів', '/horeca'], ['Вартість', '/cost']].freeze
 def section_chips
   links = SECTION_LINKS.select { |_, pth| PAGES[pth[1..]] }
   links.empty? ? '' : %(<div class="chipnav" style="margin-top:28px">#{links.map { |t, pth| %(<a href="#{url(pth)}">#{h(t)}</a>) }.join}</div>)
