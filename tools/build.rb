@@ -135,7 +135,7 @@ SUBCATS = PAGES.values.select { |p| p['kind'] == 'subcategory' }
 SUBCAT = {}
 SUBCATS.each { |p| p['blocks'].each { |b| next unless b['type'] == 'cards'; b['items'].each { |c| SUBCAT[c['href'].sub(%r{\A/}, '')] ||= p['slug'] } } }
 POSTS = PAGES.values.select { |p| p['slug'].start_with?('post__') }
-POST_ORDER = ['тентові-перголи', 'сонцезахисні-маркізи', 'безрамне-скління', 'перголи-як-обрати']
+POST_ORDER = ['shcho-take-markiza', 'bioklimatychna-chy-tentova-pergola', 'pergola-chy-altanka']
 POSTS.sort_by! { |p| POST_ORDER.index { |k| p['slug'].include?(k) } || 9 }
 def post_path(p) "/post/#{p['slug'].sub('post__', '')}" end
 def card_title(slug)
@@ -337,8 +337,8 @@ end
 
 # escaped text with inner-site links written as [words](/path)
 LINK_RE = %r{\[([^\]]+)\]\((/[^)\s]*)\)}
-def rich(s) h(s).gsub(LINK_RE) { %(<a href="#{url($2)}">#{$1}</a>) } end
-def plain(s) s.to_s.gsub(LINK_RE, '\1') end
+def rich(s) h(s).gsub(LINK_RE) { %(<a href="#{url($2)}">#{$1}</a>) }.gsub(/\*\*(.+?)\*\*/, '<b>\\1</b>').gsub(/(?<![*\w])\*([^*]+)\*(?![*\w])/, '<em>\\1</em>') end
+def plain(s) s.to_s.gsub(LINK_RE, '\1').gsub(/\*\*?([^*]+)\*\*?/, '\1') end
 
 def render_blocks(blocks, skip_images: false)
   out = []
@@ -702,8 +702,8 @@ end
 
 def post_card(p, sizes = '(max-width:600px) 80vw, 33vw')
   img = first_image(p)
-  tag = p['slug'] =~ /перголи/ ? 'Перголи' : p['slug'] =~ /маркізи/ ? 'Маркізи' : p['slug'] =~ /скління/ ? 'Скління' : 'Блог'
-  excerpt = (p['blocks'].find { |b| b['type'] == 'text' } || { 'paras' => [''] })['paras'].first.to_s
+  tag = p['tag'] || (p['slug'] =~ /перголи/ ? 'Перголи' : p['slug'] =~ /маркізи/ ? 'Маркізи' : p['slug'] =~ /скління/ ? 'Скління' : 'Блог')
+  excerpt = plain((p['blocks'].find { |b| b['type'] == 'text' } || { 'paras' => [''] })['paras'].first.to_s)
   excerpt = excerpt.length > 140 ? excerpt[0, 140].sub(/\s\S*\z/, '') + '…' : excerpt
   %(<a class="post rv" href="#{url(post_path(p))}">#{pic(img, alt: p['title'], sizes: sizes)}<span class="tag">#{tag}</span><h3>#{h(p['title'])}</h3><p>#{h(excerpt)}</p></a>)
 end
@@ -862,8 +862,8 @@ def page_post(p)
   blocks[i]['items'] = blocks[i]['items'].reject { |x| x['img'] == img } if i
   blocks.reject! { |b| b['type'] == 'images' && b['items'].empty? }
   others = POSTS.reject { |x| x == p }.first(3)
-  ld = { '@context' => 'https://schema.org', '@type' => 'BlogPosting', 'headline' => p['title'], 'publisher' => { '@type' => 'Organization', 'name' => 'Маркіза ІФ' } }
-  html = head(title: p['title'], desc: desc_for(p), path: post_path(p), image: img, preload_html: img ? preload(img, '(max-width:900px) 100vw, 860px') : '', jsonld: ld) +
+  ld = { '@context' => 'https://schema.org', '@type' => 'BlogPosting', 'headline' => p['title'], 'author' => { '@type' => 'Organization', 'name' => 'Маркіза ІФ', 'url' => abs('/') }, 'publisher' => { '@type' => 'Organization', 'name' => 'Маркіза ІФ' } }
+  html = head(title: seo_title(p['slug'], p['title']), desc: desc_for(p), path: post_path(p), image: img, preload_html: img ? preload(img, '(max-width:900px) 100vw, 860px') : '', jsonld: ld) +
     header(active: '/blog', light: true) + <<~HTML
       <article class="article">
         <div class="wrap narrow">
@@ -936,7 +936,7 @@ end
 page_404
 redirect('/terraced', '/products')
 redirect('/c850', '/markiza')
-OLD_SLUGS = { '/а200' => '/a200', '/р100' => '/p100', '/р200' => '/p200', '/р400' => '/p400', '/с870' => '/c870', '/blank-15-3-1' => '/k120', '/blank-15-3-2-1-1-1-1-1-1' => '/a201', '/gota100' => '/gonta100', '/gota200' => '/gonta200', '/gota300' => '/gonta300', '/barga100' => '/barda100', '/blank-8-1-1-1' => '/side-umbrellas', '/m855' => '/m850', '/selvesem-r' => '/selvesemr' }.freeze
+OLD_SLUGS = { '/а200' => '/a200', '/р100' => '/p100', '/р200' => '/p200', '/р400' => '/p400', '/с870' => '/c870', '/blank-15-3-1' => '/k120', '/blank-15-3-2-1-1-1-1-1-1' => '/a201', '/gota100' => '/gonta100', '/gota200' => '/gonta200', '/gota300' => '/gonta300', '/barga100' => '/barda100', '/blank-8-1-1-1' => '/side-umbrellas', '/m855' => '/m850', '/selvesem-r' => '/selvesemr', '/post/безрамне-скління-інноваційна-технологія-для-сучасного-будівництва' => '/framelessglazing', '/post/перголи-як-обрати-ідеальний-дизайн-для-вашого-саду-або-тераси' => '/post/pergola-chy-altanka', '/post/сонцезахисні-маркізи-вибір-інтер-єру-для-дому-або-офісу' => '/post/shcho-take-markiza', '/post/тентові-перголи-ідеальне-рішення-для-вашого-відпочинку-на-свіжому-повітрі' => '/post/bioklimatychna-chy-tentova-pergola' }.freeze
 OLD_SLUGS.each { |from, to| redirect(from, to) }
 redirect('/post/як-правильно-вибрати-тераснадошка', '/blog')
 File.write(File.join(OUT, '.nojekyll'), '')
