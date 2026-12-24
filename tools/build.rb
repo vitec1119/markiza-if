@@ -135,7 +135,7 @@ SUBCATS = PAGES.values.select { |p| p['kind'] == 'subcategory' }
 SUBCAT = {}
 SUBCATS.each { |p| p['blocks'].each { |b| next unless b['type'] == 'cards'; b['items'].each { |c| SUBCAT[c['href'].sub(%r{\A/}, '')] ||= p['slug'] } } }
 POSTS = PAGES.values.select { |p| p['slug'].start_with?('post__') }
-POST_ORDER = ['shcho-take-markiza', 'bioklimatychna-chy-tentova-pergola', 'pergola-chy-altanka']
+POST_ORDER = ['shcho-take-markiza', 'bioklimatychna-chy-tentova-pergola', 'pergola-chy-altanka', 'markiza-chy-pergola', 'vertykalni-markizy']
 POSTS.sort_by! { |p| POST_ORDER.index { |k| p['slug'].include?(k) } || 9 }
 def post_path(p) "/post/#{p['slug'].sub('post__', '')}" end
 def card_title(slug)
@@ -358,7 +358,7 @@ def render_blocks(blocks, skip_images: false)
     when 'steps'
       out << %(<ol class="steps-list prose rv">#{b['items'].map { |li| %(<li>#{rich(li)}</li>) }.join}</ol>)
     when 'list'
-      out << %(<ul class="checks prose rv">#{b['items'].map { |li| %(<li>#{rich(li)}</li>) }.join}</ul>)
+      out << %(<ul class="checks prose rv">#{b['items'].map { |li| %(<li><span>#{rich(li)}</span></li>) }.join}</ul>)
     when 'checks'
       out << %(<ul class="checks checks-grid rv">#{b['items'].map { |li| %(<li>#{h(li)}</li>) }.join}</ul>)
     when 'faq'
